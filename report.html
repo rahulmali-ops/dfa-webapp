@@ -1762,10 +1762,6 @@
                         <div class="info-label">Platform</div>
                         <div class="info-value">${revupData.platform || '<span class="empty">Not specified</span>'}</div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="platformId">
-                        <div class="info-label">Platform ID</div>
-                        <div class="info-value">${revupData.platformId || '<span class="empty">Not specified</span>'}</div>
-                    </div>
                     <div class="info-item editable" data-section="${sectionKey}" data-field="swimlanes">
                         <div class="info-label">Swimlanes</div>
                         <div class="info-value">${revupData.swimlanes || '<span class="empty">Not specified</span>'}</div>
@@ -2431,7 +2427,6 @@
                     ['Part Name', detailSrc.tcDescription || '-'],
                     ['Part Revision', detailSrc.partRevision || '-'],
                     ['Platform', detailSrc.platform || '-'],
-                    ['Platform ID', detailSrc.platformId || '-'],
                     ['Swimlanes', detailSrc.swimlanes || '-'],
                     ['Build Milestone', detailSrc.milestone || '-'],
                     ['Version', `V${DFA.revOf(dfaData)}`],
@@ -3047,7 +3042,7 @@
         }
 
         function exportJSON() {
-            const dataStr = JSON.stringify(dfaData, null, 2);
+            const dataStr = DFA.exportJson(dfaData);
             const dataBlob = new Blob([dataStr], {type: 'application/json'});
             const url = URL.createObjectURL(dataBlob);
             const link = document.createElement('a');

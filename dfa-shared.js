@@ -539,6 +539,13 @@
         return detail;
     }
 
+    /* ---------------- Export ---------------- */
+
+    // Older records may still hold a platformId; it stays in storage but is left out of exports.
+    function exportJson(data) {
+        return JSON.stringify(data, (key, value) => (key === 'platformId' ? undefined : value), 2);
+    }
+
     migrateLegacyIds();
     loadAllOptions();
 
@@ -549,6 +556,7 @@
         getAllDFAs, parseId, baseOf, revOf, versionNumberOf, makeId, newBase,
         revisionsOf, latestOf, latestRevisions, isSuperseded, blockSupersededEdit,
         TC_MESSAGE, isValidTc,
-        COST_MESSAGE, isValidCost, machineCtqText
+        COST_MESSAGE, isValidCost, machineCtqText,
+        exportJson
     };
 })(window);

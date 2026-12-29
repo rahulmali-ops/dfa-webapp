@@ -2320,7 +2320,7 @@
             }
 
             const allDFAData = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            const dataStr = JSON.stringify(allDFAData, null, 2);
+            const dataStr = DFA.exportJson(allDFAData);
             const dataBlob = new Blob([dataStr], {type: 'application/json'});
             const url = URL.createObjectURL(dataBlob);
             const link = document.createElement('a');
