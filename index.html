@@ -6,7 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
 
     <title>DFA - Design for Assembly</title>
     
@@ -567,6 +567,7 @@
         }
 
 </style>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
@@ -580,9 +581,9 @@
                     📋 All DFAs
                     <span class="stats-badge" id="dfaCountBadge">0</span>
                 </a>
-                <button class="nav-btn secondary" onclick="clearData()">
-                    🗑️ Clear Data
-                </button>
+                <a href="admin.html" class="nav-btn secondary">
+                    🔐 Admin
+                </a>
             </div>
         </div>
 
@@ -601,7 +602,7 @@
                     type="text" 
                     class="search-input" 
                     id="searchInput" 
-                    placeholder="Type to filter (e.g., DFA-01, platform, owner...)"
+                    placeholder="Type to filter (e.g., DFA-20261229-110905, platform, owner...)"
                     autocomplete="off"
                     oninput="filterDFAs()"
                 >
@@ -638,12 +639,9 @@
     </div>
 
     <script>
-        // Generate unique DFA ID
+        // Generate the single DFA ID: DFA-YYYYMMDD-HHMMSS-V1
         function generateDFAId() {
-            const year = new Date().getFullYear();
-            const timestamp = Date.now();
-            const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-            return `DFA-${year}-${random}-${timestamp.toString().slice(-6)}`;
+            return DFA.makeId(DFA.newBase(new Date()), 1);
         }
 
         // Initialize DFA data structure
@@ -666,6 +664,8 @@
             const dfaId = generateDFAId();
             const dfaData = {
                 dfaId: dfaId,
+                dfaBaseId: DFA.baseOf({ dfaId: dfaId }),
+                revision: 'V1',
                 metadata: {
                     createdAt: new Date().toISOString(),
                     lastUpdated: new Date().toISOString(),
@@ -712,6 +712,8 @@
             const src = dfa.revup || dfa.newdfa || {};
             const haystack = [
                 dfa.dfaId,
+                dfa.legacyDfaId,
+                dfa.revision,
                 dfa.metadata && dfa.metadata.applicationType,
                 dfa.metadata && dfa.metadata.status,
                 src.platform,
@@ -763,7 +765,7 @@
                     <div class="filter-item" onclick="loadDFA('${safeId}')" title="Open this DFA">
                         <div class="filter-item-main">
                             <div class="filter-item-id">${escapeHtml(dfa.dfaId)}</div>
-                            <div class="filter-item-meta">${escapeHtml(platform)} · ${escapeHtml(owner)} · ${escapeHtml(status)}</div>
+                            <div class="filter-item-meta">V${DFA.revOf(dfa)} · ${escapeHtml(platform)} · ${escapeHtml(owner)} · ${escapeHtml(status)}</div>
                         </div>
                         <span class="filter-type ${typeClass}">${typeLabel}</span>
                     </div>
@@ -805,7 +807,9 @@
             const overlay = document.getElementById('loadingOverlay');
             overlay.classList.add('active');
             
-            createNewDFA(selection);
+            if (selection === 'newdfa') {
+                createNewDFA(selection);
+            }
             
             setTimeout(() => {
                 if (selection === 'revup') {
@@ -839,23 +843,6 @@
             }
         });
 
-        function clearData() {
-            const count = Object.keys(JSON.parse(localStorage.getItem('allDFAData') || '{}')).length;
-            
-            if (count === 0) {
-                alert('No data to clear');
-                return;
-            }
-
-            if (confirm(`Are you sure you want to clear all ${count} DFA(s)? This action cannot be undone.`)) {
-                localStorage.removeItem('allDFAData');
-                localStorage.removeItem('dfaList');
-                localStorage.removeItem('currentDFA');
-                initializeDFAData();
-                alert('✓ All data cleared successfully!');
-                updateDFACount();
-            }
-        }
     </script>
 </body>
 </html>

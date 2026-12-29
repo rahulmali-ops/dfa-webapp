@@ -6,7 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
 
     <title>DFA - Design for Assembly - REVUP</title>
     
@@ -911,13 +911,24 @@
         .progress-step.active .progress-label,
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
+        .version-dialog { margin: auto; border: none; border-radius: 14px; padding: 26px; width: min(440px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); font-family: 'DM Sans', sans-serif; }
+        .version-dialog::backdrop { background: rgba(8, 30, 30, .55); }
+        .version-dialog h2 { color: #0B4F4A; font-size: 1.3rem; margin-bottom: 8px; }
+        .version-dialog p { color: #5C6B7A; font-size: .92rem; line-height: 1.45; }
+        .version-dialog label { display: block; font-weight: 600; margin: 16px 0 6px; }
+        .version-dialog-input { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.2rem; }
+        .version-dialog-input input { flex: 1; padding: 10px 12px; border: 2px solid #B8C4CF; border-radius: 8px; font: inherit; }
+        .version-dialog .version-dialog-preview { margin-top: 12px; color: #15202B; }
+        .version-dialog .version-dialog-error { color: #B91C1C; min-height: 1.2em; margin-top: 6px; }
+        .version-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 </style>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
         <div class="header">
             <a href="index.html" class="back-button">← Back</a>
-            <div class="dfa-id-badge" id="dfaIdBadge">New REVUP Session</div>
+            <div class="dfa-id-badge" id="dfaIdBadge">Select a DFA to REVUP</div>
             <div class="icon">🚀</div>
             <h1>REVUP Application</h1>
             <p>Design for Assembly - Milestone Upgrade</p>
@@ -1041,42 +1052,6 @@
                     <div class="form-group">
                         <label>1. Select New Milestone <span class="required">*</span></label>
                         <div class="milestone-grid" id="milestoneGrid">
-                            <div class="milestone-option">
-                                <input type="radio" id="poc" name="milestone" value="POC" required>
-                                <label for="poc" class="milestone-label">POC</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="mk1" name="milestone" value="MK1">
-                                <label for="mk1" class="milestone-label">MK1</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="mk2" name="milestone" value="MK2">
-                                <label for="mk2" class="milestone-label">MK2</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="mk3" name="milestone" value="MK3">
-                                <label for="mk3" class="milestone-label">MK3</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="x1" name="milestone" value="X1">
-                                <label for="x1" class="milestone-label">X1</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="lvpt" name="milestone" value="LVPT">
-                                <label for="lvpt" class="milestone-label">LVPT</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="hvpt" name="milestone" value="HVPT">
-                                <label for="hvpt" class="milestone-label">HVPT</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="sop" name="milestone" value="SOP">
-                                <label for="sop" class="milestone-label">SOP</label>
-                            </div>
-                            <div class="milestone-option">
-                                <input type="radio" id="postsop" name="milestone" value="Post SOP">
-                                <label for="postsop" class="milestone-label">Post SOP</label>
-                            </div>
                         </div>
                         <span class="helper-text" id="milestoneHelper">Current milestone is disabled. Select any milestone after it.</span>
                         <span class="error-message" id="milestoneError">Please select a milestone</span>
@@ -1088,16 +1063,8 @@
                             <select class="platform-select" id="platform" name="platform" required>
                                 <option value="">-- Select Platform --</option>
                             </select>
-                            <button type="button" class="add-platform-btn" onclick="addNewPlatform()">
-                                ➕ Add New
-                            </button>
                         </div>
-                        <div class="platform-add-panel" id="platformAddPanel">
-                            <input type="text" id="newPlatformInput" placeholder="Enter new platform name" autocomplete="off">
-                            <button type="button" class="platform-add-confirm" onclick="confirmAddPlatform()">Add</button>
-                            <button type="button" class="platform-add-cancel" onclick="cancelAddPlatform()">Cancel</button>
-                        </div>
-                        <span class="helper-text">Select existing platform or add new one</span>
+                        <span class="helper-text">Select a platform from the list</span>
                         <span class="error-message" id="platformError">Please select platform</span>
                     </div>
 
@@ -1107,16 +1074,8 @@
                             <select class="platform-select" id="swimlanes" name="swimlanes" required>
                                 <option value="">-- Select Swimlane --</option>
                             </select>
-                            <button type="button" class="add-platform-btn" onclick="addNewSwimlane()">
-                                ➕ Add New
-                            </button>
                         </div>
-                        <div class="platform-add-panel" id="swimlaneAddPanel">
-                            <input type="text" id="newSwimlaneInput" placeholder="Enter new swimlane name" autocomplete="off">
-                            <button type="button" class="platform-add-confirm" onclick="confirmAddSwimlane()">Add</button>
-                            <button type="button" class="platform-add-cancel" onclick="cancelAddSwimlane()">Cancel</button>
-                        </div>
-                        <span class="helper-text">Select existing swimlane or add new one</span>
+                        <span class="helper-text">Select a swimlane from the list</span>
                         <span class="error-message" id="swimlanesError">Please select swimlanes</span>
                     </div>
 
@@ -1133,16 +1092,16 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="tcNumber">5. TC Number <span class="required">*</span></label>
+                        <label for="tcNumber">5. TC Number (Part Number) <span class="required">*</span></label>
                         <input 
                             type="text" 
                             id="tcNumber" 
                             name="tcNumber" 
-                            placeholder="e.g., TC-12345"
+                            placeholder="e.g., 1234567890" inputmode="numeric" autocomplete="off"
                             required
                         >
-                        <span class="helper-text">Enter the technical component number</span>
-                        <span class="error-message" id="tcNumberError">Please enter TC number</span>
+                        <span class="helper-text">Enter the 10-digit TC number</span>
+                        <span class="error-message" id="tcNumberError">TC Number (Part Number) must be exactly 10 digits (numbers 0-9 only).</span>
                     </div>
 
                     <div class="form-group">
@@ -1184,30 +1143,18 @@
                         <span class="error-message" id="partRevisionError">Please enter part revision</span>
                     </div>
 
-                    <div class="form-group">
-                        <label for="versionApplicable">9. Is Version Applicable? <span class="required">*</span></label>
-                        <select id="versionApplicable" name="versionApplicable" required onchange="updateVersionFromApplicability()">
-                            <option value="">-- Select --</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                        <span class="helper-text">If Yes, version increases from previous. If No, version stays the same.</span>
-                        <span class="error-message" id="versionApplicableError">Please select if version is applicable</span>
-                    </div>
-
                     <div class="form-group" id="versionNumberGroup">
-                        <label>10. Version Number</label>
+                        <label>9. Version Number</label>
                         <div class="version-display">
                             <span>📌 Version:</span>
                             <span class="version-badge" id="versionDisplay">—</span>
                         </div>
-                        <input type="hidden" id="versionNumber" name="versionNumber" value="">
-                        <span class="helper-text" id="versionHelper">Select whether version is applicable first</span>
+                        <span class="helper-text" id="versionHelper"></span>
                     </div>
 
                     <div class="button-group">
                         <div class="left-buttons">
-                            <button type="button" class="btn btn-secondary" onclick="goBackToSelection()">
+                            <button type="button" class="btn btn-secondary" id="backToSelectionBtn" onclick="goBackToSelection()">
                                 ← Back to Selection
                             </button>
                             <button type="button" class="btn btn-secondary" onclick="saveDraft()">
@@ -1223,239 +1170,92 @@
         </div>
     </div>
 
+    <dialog class="version-dialog" id="versionDialog" aria-labelledby="versionDialogTitle">
+        <form id="versionDialogForm">
+            <h2 id="versionDialogTitle">Update Version</h2>
+            <p id="versionDialogInfo"></p>
+            <label for="versionDialogInput">New version number</label>
+            <div class="version-dialog-input">
+                <span>V</span>
+                <input type="number" id="versionDialogInput" min="2" step="1" required>
+            </div>
+            <p class="version-dialog-preview">New DFA ID: <strong id="versionDialogPreview"></strong></p>
+            <p class="version-dialog-error" id="versionDialogError" role="alert"></p>
+            <div class="version-dialog-actions">
+                <button type="button" class="btn btn-secondary" id="versionDialogCancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="versionDialogConfirm">Continue</button>
+            </div>
+        </form>
+    </dialog>
+
     <script>
         let currentDFA = null;
         let loadedExistingDFA = null;
         let allDfas = [];
         let filteredDfas = [];
         let selectedDfaId = null;
-        let platforms = [];
-        let swimlanesList = [];
-        let previousVersionNumber = 'N/A';
+        let previousVersionNumber = 'V1';
+        let targetRevision = null;
+        let isEditingRevision = false;
 
-        const milestoneOrder = ['POC', 'MK1', 'MK2', 'MK3', 'X1', 'LVPT', 'HVPT', 'SOP', 'Post SOP'];
+        const milestoneOrder = DFA.getOptions('milestone').map(o => o.value);
+
+        function milestoneRadioId(index) {
+            return 'milestone_' + index;
+        }
+
+        function renderMilestones() {
+            const grid = document.getElementById('milestoneGrid');
+            grid.innerHTML = milestoneOrder.map((m, i) => `
+                <div class="milestone-option">
+                    <input type="radio" id="${milestoneRadioId(i)}" name="milestone" value="${DFA.escapeHtml(m)}">
+                    <label for="${milestoneRadioId(i)}" class="milestone-label">${DFA.escapeHtml(DFA.optionLabel('milestone', m))}</label>
+                </div>
+            `).join('');
+        }
 
         window.addEventListener('load', function() {
-            loadCurrentDFA();
-            loadPlatforms();
-            loadSwimlanes();
+            renderMilestones();
+            loadDropdowns();
             loadAllDfas();
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('edit')) {
+                if (DFA.blockSupersededEdit()) return;
+                startEditingCurrentRevision();
+            } else if (params.get('from')) {
+                const dfa = DFA.getAllDFAs()[params.get('from')];
+                if (dfa) {
+                    selectDfa(DFA.latestOf(dfa).dfaId);
+                    loadSelectedDFA();
+                }
+            }
         });
 
-        function loadCurrentDFA() {
-            const dfaData = localStorage.getItem('currentDFA');
-            if (dfaData) {
-                currentDFA = JSON.parse(dfaData);
-                document.getElementById('dfaIdBadge').textContent = `DFA ID: ${currentDFA.dfaId}`;
-            } else {
-                alert('No active DFA session found. Redirecting to home...');
-                window.location.href = 'index.html';
+        function loadDropdowns(saved) {
+            saved = saved || {};
+            DFA.fillSelect(document.getElementById('platform'), 'platform', saved.platform || '');
+            DFA.fillSelect(document.getElementById('swimlanes'), 'swimlanes', saved.swimlanes || '');
+        }
+
+        function validateTcNumber(focus) {
+            const input = document.getElementById('tcNumber');
+            if (DFA.isValidTc(input.value)) return true;
+            showError('tcNumberError', input);
+            if (focus) {
+                input.focus();
+                showToast('⚠️ ' + DFA.TC_MESSAGE, true);
             }
+            return false;
         }
 
-        function loadPlatforms() {
-            const savedPlatforms = localStorage.getItem('platforms');
-            if (savedPlatforms) {
-                platforms = JSON.parse(savedPlatforms);
-            } else {
-                // Default platforms
-                platforms = ['Platform A', 'Platform B', 'EV Platform', 'Hybrid Platform'];
-                localStorage.setItem('platforms', JSON.stringify(platforms));
-            }
-            updatePlatformDropdown();
-        }
-
-        function updatePlatformDropdown() {
-            const select = document.getElementById('platform');
-            const currentValue = select.value;
-            
-            select.innerHTML = '<option value="">-- Select Platform --</option>';
-            platforms.forEach(platform => {
-                const option = document.createElement('option');
-                option.value = platform;
-                option.textContent = platform;
-                select.appendChild(option);
-            });
-            
-            if (currentValue && platforms.includes(currentValue)) {
-                select.value = currentValue;
-            }
-        }
-
-        function addNewPlatform() {
-            const panel = document.getElementById('platformAddPanel');
-            const input = document.getElementById('newPlatformInput');
-            if (!panel || !input) {
-                // Fallback if panel missing
-                const name = window.prompt('Enter new platform name:');
-                if (name && name.trim()) saveNewPlatform(name.trim());
-                return;
-            }
-            panel.classList.add('active');
-            input.value = '';
-            input.focus();
-        }
-
-        function cancelAddPlatform() {
-            const panel = document.getElementById('platformAddPanel');
-            const input = document.getElementById('newPlatformInput');
-            if (panel) panel.classList.remove('active');
-            if (input) input.value = '';
-        }
-
-        function confirmAddPlatform() {
-            const input = document.getElementById('newPlatformInput');
-            const name = (input && input.value ? input.value : '').trim();
-            if (!name) {
-                showToast('⚠️ Please enter a platform name', true);
-                if (input) input.focus();
-                return;
-            }
-            saveNewPlatform(name);
-        }
-
-        function saveNewPlatform(trimmedPlatform) {
-            const exists = platforms.some(p => p.toLowerCase() === trimmedPlatform.toLowerCase());
-            if (exists) {
-                showToast('⚠️ Platform already exists!', true);
-                return;
-            }
-            platforms.push(trimmedPlatform);
-            localStorage.setItem('platforms', JSON.stringify(platforms));
-            updatePlatformDropdown();
-            const select = document.getElementById('platform');
-            if (select) select.value = trimmedPlatform;
-            cancelAddPlatform();
-            showToast(`✅ Platform "${trimmedPlatform}" added successfully!`);
-        }
-
-        // Enter / Escape on the inline add field (script is at end of body)
-        (function bindPlatformAddKeys() {
-            const input = document.getElementById('newPlatformInput');
-            if (!input) return;
-            input.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    confirmAddPlatform();
-                } else if (e.key === 'Escape') {
-                    cancelAddPlatform();
-                }
-            });
-        })();
-
-        function loadSwimlanes() {
-            const saved = localStorage.getItem('swimlanes');
-            if (saved) {
-                swimlanesList = JSON.parse(saved);
-            } else {
-                swimlanesList = ['Chassis', 'Body', 'Powertrain', 'Interior', 'Electrical'];
-                localStorage.setItem('swimlanes', JSON.stringify(swimlanesList));
-            }
-            try {
-                const allDFAs = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-                Object.values(allDFAs).forEach(function(dfa) {
-                    const val = (dfa.revup && dfa.revup.swimlanes) || (dfa.newdfa && dfa.newdfa.swimlanes) || '';
-                    if (val && !swimlanesList.some(s => s.toLowerCase() === String(val).toLowerCase())) {
-                        swimlanesList.push(String(val));
-                    }
-                });
-                localStorage.setItem('swimlanes', JSON.stringify(swimlanesList));
-            } catch (e) { /* ignore */ }
-            updateSwimlaneDropdown();
-        }
-
-        function updateSwimlaneDropdown() {
-            const select = document.getElementById('swimlanes');
-            if (!select) return;
-            const currentValue = select.value;
-            select.innerHTML = '<option value="">-- Select Swimlane --</option>';
-            swimlanesList.forEach(function(name) {
-                const option = document.createElement('option');
-                option.value = name;
-                option.textContent = name;
-                select.appendChild(option);
-            });
-            if (currentValue && swimlanesList.includes(currentValue)) {
-                select.value = currentValue;
-            }
-        }
-
-        function addNewSwimlane() {
-            const panel = document.getElementById('swimlaneAddPanel');
-            const input = document.getElementById('newSwimlaneInput');
-            if (!panel || !input) {
-                const name = window.prompt('Enter new swimlane name:');
-                if (name && name.trim()) saveNewSwimlane(name.trim());
-                return;
-            }
-            panel.classList.add('active');
-            input.value = '';
-            input.focus();
-        }
-
-        function cancelAddSwimlane() {
-            const panel = document.getElementById('swimlaneAddPanel');
-            const input = document.getElementById('newSwimlaneInput');
-            if (panel) panel.classList.remove('active');
-            if (input) input.value = '';
-        }
-
-        function confirmAddSwimlane() {
-            const input = document.getElementById('newSwimlaneInput');
-            const name = (input && input.value ? input.value : '').trim();
-            if (!name) {
-                showToast('⚠️ Please enter a swimlane name', true);
-                if (input) input.focus();
-                return;
-            }
-            saveNewSwimlane(name);
-        }
-
-        function saveNewSwimlane(trimmed) {
-            const exists = swimlanesList.some(s => s.toLowerCase() === trimmed.toLowerCase());
-            if (exists) {
-                showToast('⚠️ Swimlane already exists!', true);
-                return;
-            }
-            swimlanesList.push(trimmed);
-            localStorage.setItem('swimlanes', JSON.stringify(swimlanesList));
-            updateSwimlaneDropdown();
-            const select = document.getElementById('swimlanes');
-            if (select) select.value = trimmed;
-            cancelAddSwimlane();
-            showToast(`✅ Swimlane "${trimmed}" added successfully!`);
-        }
-
-        (function bindSwimlaneAddKeys() {
-            const input = document.getElementById('newSwimlaneInput');
-            if (!input) return;
-            input.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    confirmAddSwimlane();
-                } else if (e.key === 'Escape') {
-                    cancelAddSwimlane();
-                }
-            });
-        })();
-
-        function ensureOptionSelected(selectId, value) {
-            if (!value) return;
-            const select = document.getElementById(selectId);
-            if (!select) return;
-            const found = Array.from(select.options).some(o => o.value === value);
-            if (!found) {
-                const option = document.createElement('option');
-                option.value = value;
-                option.textContent = value;
-                select.appendChild(option);
-            }
-            select.value = value;
-        }
+        document.getElementById('tcNumber').addEventListener('blur', function() {
+            if (this.value && !DFA.isValidTc(this.value)) showError('tcNumberError', this);
+        });
 
         function loadAllDfas() {
             const allDFAData = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            allDfas = Object.values(allDFAData).sort((a, b) => 
+            // Only the latest revision of each DFA can be revved up.
+            allDfas = DFA.latestRevisions(allDFAData).sort((a, b) => 
                 new Date(b.metadata.createdAt) - new Date(a.metadata.createdAt)
             );
             filteredDfas = [...allDfas];
@@ -1606,6 +1406,10 @@
                 </div>
                 <div class="dfa-info-grid">
                     <div class="dfa-info-item">
+                        <span class="dfa-info-label">Version</span>
+                        <span class="dfa-info-value">V${DFA.revOf(dfa)}</span>
+                    </div>
+                    <div class="dfa-info-item">
                         <span class="dfa-info-label">Milestone</span>
                         <span class="dfa-info-value">
                             <span class="milestone-badge">${src.milestone || 'N/A'}</span>
@@ -1654,120 +1458,170 @@
             document.getElementById('loadSelectedBtn').disabled = false;
         }
 
-        function autoIncrementVersion(currentVersion) {
-            const raw = String(currentVersion || '').trim();
-            // v1 / v2 (major only)
-            const majorOnly = raw.match(/^v?(\d+)$/i);
-            if (majorOnly) {
-                return `v${parseInt(majorOnly[1], 10) + 1}`;
-            }
-            // v1.0, v2.5, etc. — bump major for REVUP when applicable
-            const dotted = raw.match(/^v?(\d+)\.(\d+)/i);
-            if (dotted) {
-                return `v${parseInt(dotted[1], 10) + 1}`;
-            }
-            // No prior version → start at v1
-            return 'v1';
+        const versionDialog = document.getElementById('versionDialog');
+        const versionDialogInput = document.getElementById('versionDialogInput');
+
+        function highestRevision(dfa) {
+            return DFA.revOf(DFA.latestOf(dfa));
         }
 
-        function updateVersionFromApplicability() {
-            const applicable = document.getElementById('versionApplicable').value;
-            const versionInput = document.getElementById('versionNumber');
-            const versionDisplay = document.getElementById('versionDisplay');
-            const helper = document.getElementById('versionHelper');
-            const prev = previousVersionNumber || 'N/A';
-
-            if (applicable === 'Yes') {
-                const next = (prev === 'N/A' || !prev || prev === '—')
-                    ? 'v1'
-                    : autoIncrementVersion(prev);
-                versionInput.value = next;
-                versionDisplay.textContent = next;
-                helper.textContent = `Version applicable — increased from ${prev} to ${next}.`;
-            } else if (applicable === 'No') {
-                versionInput.value = prev;
-                versionDisplay.textContent = prev;
-                helper.textContent = `Version not applicable — kept same as previous (${prev}).`;
-            } else {
-                versionInput.value = '';
-                versionDisplay.textContent = '—';
-                helper.textContent = 'Select whether version is applicable first';
-            }
+        function readVersionInput(source) {
+            const raw = versionDialogInput.value.trim();
+            const min = highestRevision(source) + 1;
+            if (!/^\d+$/.test(raw)) return { error: 'Enter a whole number for the new version.' };
+            const n = parseInt(raw, 10);
+            if (n < min) return { error: `The new version must be V${min} or higher.` };
+            if (n > 9999) return { error: 'Enter a version number up to V9999.' };
+            if (DFA.getAllDFAs()[DFA.makeId(DFA.baseOf(source), n)]) return { error: 'That version already exists.' };
+            return { value: n };
         }
+
+        function updateVersionPreview() {
+            const source = DFA.getAllDFAs()[selectedDfaId];
+            if (!source) return;
+            const res = readVersionInput(source);
+            document.getElementById('versionDialogPreview').textContent = res.value ? DFA.makeId(DFA.baseOf(source), res.value) : '—';
+            document.getElementById('versionDialogError').textContent = res.error || '';
+        }
+
+        versionDialogInput.addEventListener('input', updateVersionPreview);
+        document.getElementById('versionDialogCancel').addEventListener('click', () => versionDialog.close());
+        document.getElementById('versionDialogForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const source = DFA.getAllDFAs()[selectedDfaId];
+            if (!source) return versionDialog.close();
+            const res = readVersionInput(source);
+            if (res.error) {
+                document.getElementById('versionDialogError').textContent = res.error;
+                return;
+            }
+            versionDialog.close();
+            startRevision(source, res.value);
+        });
 
         function loadSelectedDFA() {
             if (!selectedDfaId) return;
-
-            const allDFAData = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            loadedExistingDFA = allDFAData[selectedDfaId];
-
-            if (!loadedExistingDFA) {
+            const source = DFA.getAllDFAs()[selectedDfaId];
+            if (!source) {
                 alert('❌ Error loading DFA');
                 return;
             }
+            const highest = highestRevision(source);
+            document.getElementById('versionDialogInfo').textContent =
+                `${source.dfaId} is currently V${DFA.revOf(source)}. Enter the version for this REVUP. The previous revision stays saved unchanged.`;
+            versionDialogInput.min = String(highest + 1);
+            versionDialogInput.value = String(highest + 1);
+            updateVersionPreview();
+            versionDialog.showModal();
+            versionDialogInput.focus();
+            versionDialogInput.select();
+        }
 
-            const revupData = loadedExistingDFA.revup;
-            const currentMilestone = revupData.milestone;
+        function startRevision(source, rev) {
+            isEditingRevision = false;
+            loadedExistingDFA = JSON.parse(JSON.stringify(source));
+            targetRevision = rev;
+            previousVersionNumber = `V${DFA.revOf(source)}`;
+            const now = new Date().toISOString();
+            const base = DFA.baseOf(source);
 
-            // Hide selection section
+            // Separate copy of the whole DFA under the same base ID.
+            currentDFA = JSON.parse(JSON.stringify(source));
+            delete currentDFA.legacyDfaId;
+            currentDFA.dfaId = DFA.makeId(base, rev);
+            currentDFA.dfaBaseId = base;
+            currentDFA.revision = `V${rev}`;
+            currentDFA.metadata = Object.assign({}, currentDFA.metadata, {
+                createdAt: now,
+                lastUpdated: now,
+                originalCreatedAt: (source.metadata && (source.metadata.originalCreatedAt || source.metadata.createdAt)) || now,
+                currentStep: 1,
+                completedSteps: [],
+                applicationType: 'revup',
+                status: 'in-progress',
+                isUpgrade: true,
+                upgradedFrom: source.dfaId
+            });
+            currentDFA.selection = { type: 'revup', selectedAt: now };
+            if (!currentDFA.revup || !Object.keys(currentDFA.revup).length) {
+                currentDFA.revup = Object.assign({}, currentDFA.newdfa || {});
+            }
+            delete currentDFA.newdfa;
+            currentDFA.report = {};
+
+            const revupData = loadedExistingDFA.revup && Object.keys(loadedExistingDFA.revup).length
+                ? loadedExistingDFA.revup : (loadedExistingDFA.newdfa || {});
+            showForm(revupData, loadedExistingDFA.dfaId, previousVersionNumber, revupData.milestone);
+            enableMilestonesAfterCurrent(revupData.milestone);
+            document.getElementById('backToSelectionBtn').style.display = '';
+            document.getElementById('versionHelper').textContent =
+                `Updated from ${previousVersionNumber} to V${rev}. Saving creates ${currentDFA.dfaId}; ${source.dfaId} remains unchanged.`;
+            showToast(`✅ DFA loaded. Updating ${previousVersionNumber} to V${rev}.`);
+        }
+
+        function startEditingCurrentRevision() {
+            const current = DFA.readJSON('currentDFA', null);
+            if (!current) {
+                window.location.replace('index.html');
+                return;
+            }
+            isEditingRevision = true;
+            currentDFA = current;
+            targetRevision = DFA.revOf(current);
+            const revupData = current.revup || {};
+            const fromId = revupData.previousDfaId || (current.metadata && current.metadata.upgradedFrom) || current.dfaId;
+            previousVersionNumber = revupData.previousVersion || `V${Math.max(1, targetRevision - 1)}`;
+            showForm(revupData, fromId, previousVersionNumber, revupData.previousMilestone || '—');
+            if (revupData.previousMilestone) enableMilestonesAfterCurrent(revupData.previousMilestone);
+            selectMilestone(revupData.milestone);
+            document.getElementById('backToSelectionBtn').style.display = 'none';
+            document.getElementById('versionHelper').textContent =
+                'This revision keeps its version. Start a new REVUP to change the version.';
+        }
+
+        function selectMilestone(value) {
+            if (!value) return;
+            let radio = Array.from(document.querySelectorAll('input[name="milestone"]')).find(r => r.value === value);
+            if (!radio) {
+                const wrap = document.createElement('div');
+                wrap.className = 'milestone-option';
+                wrap.innerHTML = '<input type="radio" id="milestone_saved" name="milestone"><label for="milestone_saved" class="milestone-label"></label>';
+                radio = wrap.querySelector('input');
+                radio.value = value;
+                wrap.querySelector('label').textContent = `${value} (saved value)`;
+                document.getElementById('milestoneGrid').appendChild(wrap);
+            }
+            radio.disabled = false;
+            radio.nextElementSibling.classList.remove('disabled');
+            radio.checked = true;
+        }
+
+        function showForm(revupData, fromId, fromVersion, fromMilestone) {
+            document.getElementById('revupForm').reset();
+            clearErrors();
+            renderMilestones();
             document.getElementById('selectionSection').style.display = 'none';
-            
-            // Show form section
             document.getElementById('formSection').classList.add('active');
 
-            // Populate upgrade info
-            document.getElementById('upgradeDfaId').textContent = loadedExistingDFA.dfaId;
+            document.getElementById('upgradeDfaId').textContent = fromId;
             document.getElementById('upgradePlatform').textContent = revupData.platform || 'N/A';
-            document.getElementById('upgradeCurrentVersion').textContent = revupData.versionNumber || 'N/A';
-            document.getElementById('currentMilestoneDisplay').textContent = currentMilestone;
+            document.getElementById('upgradeCurrentVersion').textContent = fromVersion;
+            document.getElementById('currentMilestoneDisplay').textContent = fromMilestone || 'N/A';
 
-            // Enable only milestones AFTER current
-            enableMilestonesAfterCurrent(currentMilestone);
-
-            // Populate form with existing data
-            if (revupData.platform) {
-                if (!platforms.some(p => p.toLowerCase() === String(revupData.platform).toLowerCase())) {
-                    platforms.push(revupData.platform);
-                    localStorage.setItem('platforms', JSON.stringify(platforms));
-                    updatePlatformDropdown();
-                }
-                ensureOptionSelected('platform', revupData.platform);
-            }
-            if (revupData.swimlanes) {
-                if (!swimlanesList.some(s => s.toLowerCase() === String(revupData.swimlanes).toLowerCase())) {
-                    swimlanesList.push(revupData.swimlanes);
-                    localStorage.setItem('swimlanes', JSON.stringify(swimlanesList));
-                    updateSwimlaneDropdown();
-                }
-                ensureOptionSelected('swimlanes', revupData.swimlanes);
-            }
-            document.getElementById('dfaOwner').value = revupData.dfaOwner || '';
-            document.getElementById('tcNumber').value = revupData.tcNumber || '';
-            document.getElementById('tcRevisionNumber').value = revupData.tcRevisionNumber || '';
-            document.getElementById('tcDescription').value = revupData.tcDescription || '';
-            document.getElementById('partRevision').value = revupData.partRevision || '';
-
-            // Version applicability: ask again; default from previous if stored
-            previousVersionNumber = revupData.versionNumber || 'N/A';
-            document.getElementById('upgradeCurrentVersion').textContent = previousVersionNumber;
-            const prevApplicable = revupData.versionApplicable || '';
-            document.getElementById('versionApplicable').value = prevApplicable;
-            updateVersionFromApplicability();
-
-            // Update DFA ID badge
-            document.getElementById('dfaIdBadge').textContent = `Upgrading: ${loadedExistingDFA.dfaId}`;
-
-            // Scroll to form
+            loadDropdowns(revupData);
+            ['dfaOwner', 'tcNumber', 'tcRevisionNumber', 'tcDescription', 'partRevision'].forEach(id => {
+                document.getElementById(id).value = revupData[id] || '';
+            });
+            document.getElementById('versionDisplay').textContent = `V${targetRevision}`;
+            document.getElementById('dfaIdBadge').textContent = `DFA ID: ${currentDFA.dfaId}`;
             document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-            showToast(`✅ DFA Loaded! Previous version: ${previousVersionNumber}. Choose if version is applicable.`);
         }
 
         function enableMilestonesAfterCurrent(currentMilestone) {
             const currentIndex = milestoneOrder.indexOf(currentMilestone);
             
             milestoneOrder.forEach((milestone, index) => {
-                const radio = document.getElementById(milestone.toLowerCase().replace(' ', ''));
+                const radio = document.getElementById(milestoneRadioId(index));
                 const label = radio?.nextElementSibling;
                 
                 if (radio && label) {
@@ -1788,27 +1642,25 @@
             // Update helper text
             const availableMilestones = milestoneOrder.slice(currentIndex + 1);
             document.getElementById('milestoneHelper').innerHTML = `
-                <strong style="color: #1B7A4E;">Available milestones:</strong> ${availableMilestones.join(', ')}
+                <strong style="color: #1B7A4E;">Available milestones:</strong> ${DFA.escapeHtml(availableMilestones.join(', '))}
             `;
         }
 
         function goBackToSelection() {
             document.getElementById('selectionSection').style.display = 'block';
             document.getElementById('formSection').classList.remove('active');
-            document.getElementById('dfaIdBadge').textContent = 'New REVUP Session';
-            
-            // Clear form
+            document.getElementById('dfaIdBadge').textContent = 'Select a DFA to REVUP';
             document.getElementById('revupForm').reset();
-            
-            // Re-enable all milestones
-            milestoneOrder.forEach(milestone => {
-                const radio = document.getElementById(milestone.toLowerCase().replace(' ', ''));
-                const label = radio?.nextElementSibling;
-                if (radio && label) {
-                    radio.disabled = false;
-                    label.classList.remove('disabled');
-                }
-            });
+            clearErrors();
+            renderMilestones();
+            loadDropdowns();
+            currentDFA = null;
+            loadedExistingDFA = null;
+            targetRevision = null;
+            isEditingRevision = false;
+            selectedDfaId = null;
+            document.getElementById('loadSelectedBtn').disabled = true;
+            loadAllDfas();
         }
 
         function filterDfaList() {
@@ -1852,25 +1704,19 @@
             clearErrors();
             
             if (validateForm()) {
-                const formData = new FormData(form);
-                const revupData = Object.fromEntries(formData);
+                const revupData = collectFormData();
                 revupData.completedAt = new Date().toISOString();
-                updateVersionFromApplicability();
-                revupData.versionApplicable = document.getElementById('versionApplicable').value;
-                revupData.versionNumber = document.getElementById('versionNumber').value;
-                
-                // Add upgrade metadata
-                revupData.previousDfaId = loadedExistingDFA.dfaId;
-                revupData.previousMilestone = loadedExistingDFA.revup?.milestone;
-                revupData.previousVersion = loadedExistingDFA.revup?.versionNumber;
-                revupData.isUpgrade = true;
                 
                 const submitBtn = form.querySelector('.btn-primary');
                 submitBtn.classList.add('loading');
                 submitBtn.innerHTML = 'Saving...';
                 
                 setTimeout(() => {
-                    saveToStorage(revupData);
+                    if (!saveToStorage(revupData)) {
+                        submitBtn.classList.remove('loading');
+                        submitBtn.innerHTML = 'Next to PFD →';
+                        return;
+                    }
                     
                     document.getElementById('successMessage').classList.add('show');
                     submitBtn.classList.remove('loading');
@@ -1883,42 +1729,70 @@
             }
         });
 
-        function saveToStorage(revupData) {
+        function collectFormData() {
+            const prev = currentDFA.revup || {};
+            const data = Object.assign({}, prev);
+            const fields = Object.fromEntries(new FormData(form));
+            if (!fields.milestone && !isEditingRevision) delete data.milestone;
+            Object.assign(data, fields);
+            data.versionApplicable = 'Yes';
+            data.versionNumber = `V${targetRevision}`;
+            delete data.legacyVersionNumber;
+            if (!isEditingRevision && loadedExistingDFA) {
+                const source = loadedExistingDFA.revup || {};
+                data.previousDfaId = loadedExistingDFA.dfaId;
+                data.previousMilestone = source.milestone;
+                data.previousVersion = previousVersionNumber;
+                data.isUpgrade = true;
+            }
+            return data;
+        }
+
+        function persistRevision(revupData) {
+            const allDFAs = DFA.getAllDFAs();
+            if (!isEditingRevision && allDFAs[currentDFA.dfaId]) {
+                showToast(`⚠️ ${currentDFA.dfaId} already exists. Choose another version.`, true);
+                return false;
+            }
             currentDFA.revup = revupData;
+            currentDFA.dfaBaseId = DFA.baseOf(currentDFA);
+            currentDFA.revision = `V${targetRevision}`;
             currentDFA.metadata.lastUpdated = new Date().toISOString();
+            allDFAs[currentDFA.dfaId] = currentDFA;
+            try {
+                localStorage.setItem('allDFAData', JSON.stringify(allDFAs));
+                localStorage.setItem('currentDFA', JSON.stringify(currentDFA));
+            } catch (e) {
+                showToast('⚠️ Could not save: browser storage is full.', true);
+                return false;
+            }
+            if (!isEditingRevision) {
+                const dfaList = DFA.readJSON('dfaList', []);
+                dfaList.push({ dfaId: currentDFA.dfaId, applicationType: 'revup', createdAt: currentDFA.metadata.createdAt, status: 'in-progress' });
+                localStorage.setItem('dfaList', JSON.stringify(dfaList));
+                // Further saves on this page update the revision just created.
+                isEditingRevision = true;
+                document.getElementById('versionHelper').textContent =
+                    `${currentDFA.dfaId} saved. Start a new REVUP to change the version again.`;
+            }
+            return true;
+        }
+
+        function saveToStorage(revupData) {
             currentDFA.metadata.currentStep = 2;
-            currentDFA.metadata.isUpgrade = true;
-            currentDFA.metadata.upgradedFrom = loadedExistingDFA.dfaId;
-            
+            currentDFA.metadata.completedSteps = currentDFA.metadata.completedSteps || [];
             if (!currentDFA.metadata.completedSteps.includes(1)) {
                 currentDFA.metadata.completedSteps.push(1);
             }
-            
-            localStorage.setItem('currentDFA', JSON.stringify(currentDFA));
-            
-            const allDFAs = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            allDFAs[currentDFA.dfaId] = currentDFA;
-            localStorage.setItem('allDFAData', JSON.stringify(allDFAs));
-            
-            console.log('REVUP DFA saved:', currentDFA.dfaId);
-            console.log('Upgraded from:', loadedExistingDFA.dfaId);
-            console.log('Milestone:', revupData.previousMilestone, '→', revupData.milestone);
-            console.log('Version:', revupData.previousVersion, '→', revupData.versionNumber);
+            return persistRevision(revupData);
         }
 
         function saveDraft() {
-            const formData = new FormData(form);
-            const revupData = Object.fromEntries(formData);
-            
-            currentDFA.revup = revupData;
-            currentDFA.metadata.lastUpdated = new Date().toISOString();
-            localStorage.setItem('currentDFA', JSON.stringify(currentDFA));
-            
-            const allDFAs = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            allDFAs[currentDFA.dfaId] = currentDFA;
-            localStorage.setItem('allDFAData', JSON.stringify(allDFAs));
-            
-            showToast('✓ Draft saved successfully!');
+            clearErrors();
+            if (!validateTcNumber(true)) return;
+            if (persistRevision(collectFormData())) {
+                showToast('✓ Draft saved successfully!');
+            }
         }
 
         function validateForm() {
@@ -1934,11 +1808,9 @@
                 { id: 'platform', errorId: 'platformError' },
                 { id: 'swimlanes', errorId: 'swimlanesError' },
                 { id: 'dfaOwner', errorId: 'ownerError' },
-                { id: 'tcNumber', errorId: 'tcNumberError' },
                 { id: 'tcRevisionNumber', errorId: 'tcRevisionError' },
                 { id: 'tcDescription', errorId: 'descriptionError' },
                 { id: 'partRevision', errorId: 'partRevisionError' },
-                { id: 'versionApplicable', errorId: 'versionApplicableError' }
             ];
             
             requiredFields.forEach(field => {
@@ -1949,6 +1821,8 @@
                 }
             });
             
+            if (!validateTcNumber(false)) isValid = false;
+
             return isValid;
         }
 

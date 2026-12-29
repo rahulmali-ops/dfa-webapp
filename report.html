@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
 
     <title>DFA - Design for Assembly Report</title>
     
@@ -80,13 +80,27 @@
             gap: 8px;
         }
 
-        .btn-back {
-            background: #6c757d;
+        .btn-home {
+            background: #0B4F4A;
             color: white;
+            text-decoration: none;
+            font-weight: 700;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #1A9B8E, 0 4px 12px rgba(11, 79, 74, 0.35);
+            margin: 4px;
         }
 
-        .btn-back:hover {
-            background: #5a6268;
+        .btn-home .home-icon {
+            flex-shrink: 0;
+        }
+
+        .btn-home:hover {
+            background: #147A72;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #0B4F4A, 0 6px 16px rgba(11, 79, 74, 0.4);
+        }
+
+        .btn-home:focus-visible {
+            outline: 3px solid #ff9800;
+            outline-offset: 6px;
         }
 
         .btn-edit {
@@ -366,6 +380,7 @@
             font-style: italic;
         }
 
+        .info-value select,
         .info-value input,
         .info-value textarea {
             width: 100%;
@@ -397,57 +412,101 @@
 
         .pfd-flow {
             display: flex;
-            gap: 15px;
-            align-items: center;
+            gap: 12px;
+            align-items: stretch;
             justify-content: flex-start;
-            min-width: min-content;
+            width: max-content;
         }
 
         .pfd-step {
             flex: 0 0 auto;
             display: flex;
             flex-direction: column;
-            width: 220px;
+            gap: 14px;
+            width: 240px;
         }
 
         .pfd-step-text {
-            padding: 10px;
-            font-size: 0.9rem;
-            background: #f5f5f5;
-            border: 1px solid #999;
-            text-align: center;
-            min-height: 50px;
+            flex: 1 0 auto;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            word-wrap: break-word;
-            border-radius: 4px;
-            margin-bottom: 10px;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 8px;
+            margin: 0;
+            padding: 16px 18px;
+            text-align: left;
+            background: #F4F6F8;
+            border: 1px solid #B8C4CF;
+            border-radius: 10px;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+        }
+
+        .pfd-step-index {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #147A72;
+            line-height: 1.2;
+        }
+
+        .pfd-step-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0B4F4A;
+            line-height: 1.35;
+            margin: 0;
+        }
+
+        .pfd-step-desc {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #44525F;
+            line-height: 1.55;
+            margin: 0;
+            white-space: pre-line;
+        }
+
+        .pfd-step-desc.empty {
+            color: #8A97A5;
+            font-style: italic;
         }
 
         .pfd-step-image {
-            border: 1px solid #999;
-            border-radius: 4px;
+            flex: 0 0 auto;
+            border: 1px solid #B8C4CF;
+            border-radius: 10px;
             overflow: hidden;
-            background: #f0f0f0;
-            width: 220px;
-            height: 280px;
+            background: #F4F6F8;
+            width: 100%;
+            height: 240px;
+            box-sizing: border-box;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .pfd-step-image img {
-            max-width: 100%;
-            max-height: 100%;
+            width: 100%;
+            height: 100%;
             object-fit: contain;
+            display: block;
+        }
+
+        .pfd-step-image span {
+            font-size: 0.85rem;
+            color: #8A97A5;
         }
 
         .pfd-arrow {
             flex: 0 0 auto;
-            width: 36px;
-            height: 36px;
-            margin: 0 8px;
+            align-self: flex-end;
+            width: 32px;
+            height: 32px;
+            margin: 0 0 104px;
             position: relative;
             display: flex;
             align-items: center;
@@ -995,7 +1054,7 @@
         .facility-table th { padding: 14px 16px !important; line-height: 1.35 !important; }
         .facility-table td { padding: 14px 16px !important; line-height: 1.45 !important; vertical-align: top !important; }
         .pfd-flow-container { padding: 24px !important; margin-top: 12px !important; border-radius: 10px !important; border: 1px solid #D3DBE3 !important; }
-        .pfd-step-text { padding: 14px !important; min-height: 56px !important; margin-bottom: 12px !important; border-radius: 8px !important; line-height: 1.45 !important; }
+        .info-item:has(.pfd-flow-container) { min-width: 0; }
         .btn {
             border-radius: 10px !important;
             font-family: 'DM Sans', sans-serif;
@@ -1036,18 +1095,48 @@
             @page { size: A4; margin: 14mm 12mm; }
         }
 
+        .revision-switcher { display: none; align-items: center; gap: 6px; font-size: .88rem; font-weight: 600; }
+        .revision-switcher select { padding: 7px 9px; border: 1px solid #B8C4CF; border-radius: 8px; font: inherit; background: #fff; }
+        .edit-error { color: #B91C1C; font-size: .82rem; margin-top: 6px; font-weight: 600; }
+        @media (max-width: 640px) {
+            .info-item:has(.pfd-flow-container) { padding: 12px !important; }
+            .pfd-flow-container { padding: 12px !important; overflow-x: visible; }
+            .pfd-flow { flex-direction: column; width: 100%; gap: 8px; }
+            .pfd-step { width: 100%; gap: 12px; }
+            .pfd-step-text { padding: 14px 16px; }
+            .pfd-step-image { height: 220px; }
+            .pfd-arrow { align-self: center; margin: 0; transform: rotate(90deg); }
+        }
+        .controls-header { padding: 16px 18px; gap: 12px !important; }
+        .controls-left, .controls-right { gap: 10px 8px !important; }
+        .controls-header .btn { padding: 10px 12px !important; gap: 6px; }
+        .controls-header .dfa-id-display { font-size: 0.95rem; padding: 12px 12px !important; }
+        @media (max-width: 640px) {
+            .controls-header { padding: 14px !important; }
+            .controls-left { justify-content: space-between; }
+            .controls-left .dfa-id-display { order: 3; flex: 1 1 100%; max-width: 100%; font-size: 0.9rem; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+            .controls-left .edit-mode-indicator { order: 4; }
+            .controls-right .btn { flex: 1 1 130px; justify-content: center; }
+            .controls-header .btn-home { min-height: 44px; }
+        }
 </style>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
         <div class="controls-header">
             <div class="controls-left">
-                <button class="btn btn-back" onclick="goBack()">
-                    ← Back
-                </button>
+                <a class="btn btn-home" id="homeBtn" href="index.html" title="Go to Home" aria-label="Home, go to the DFA home page">
+                    <svg class="home-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>
+                    Home
+                </a>
                 <div class="dfa-id-display" id="dfaIdDisplay">
                     Loading...
                 </div>
+                <label class="revision-switcher" id="revisionSwitcher">
+                    Revision
+                    <select id="revisionSelect" onchange="switchRevision(this.value)" aria-label="Choose revision"></select>
+                </label>
                 <span class="edit-mode-indicator" id="editModeIndicator">
                     ✏️ Edit Mode Active
                 </span>
@@ -1256,7 +1345,7 @@
 
             if (!p5Clear || overallScore < 70) {
                 gateStatus = 'FAILED';
-                gateAction = 'CAD freeze blocked. Immediate redesign required for failed rules.';
+                gateAction = 'CAD freeze blocked. Immediate redesign required for failed requirements.';
                 gateColor = 'gate-failed';
             } else if (overallScore >= 85) {
                 gateStatus = 'PASS';
@@ -1406,11 +1495,33 @@
             try {
                 dfaData = JSON.parse(storedData);
                 document.getElementById('dfaIdDisplay').textContent = `DFA ID: ${dfaData.dfaId}`;
+                renderRevisionSwitcher();
                 renderReport(dfaData);
             } catch (e) {
                 console.error('Error loading DFA data:', e);
                 displayEmptyState();
             }
+        }
+
+        function renderRevisionSwitcher() {
+            const revs = DFA.revisionsOf(dfaData);
+            const switcher = document.getElementById('revisionSwitcher');
+            const select = document.getElementById('revisionSelect');
+            const latest = revs.length ? revs[revs.length - 1].dfaId : dfaData.dfaId;
+            switcher.style.display = revs.length > 1 ? 'inline-flex' : 'none';
+            select.innerHTML = revs.slice().reverse().map(r =>
+                `<option value="${DFA.escapeHtml(r.dfaId)}"${r.dfaId === dfaData.dfaId ? ' selected' : ''}>V${DFA.revOf(r)}${r.dfaId === latest ? ' (latest)' : ''}</option>`
+            ).join('');
+            const locked = DFA.isSuperseded(dfaData);
+            document.getElementById('editBtn').style.display = locked ? 'none' : '';
+        }
+
+        function switchRevision(id) {
+            const dfa = DFA.getAllDFAs()[id];
+            if (!dfa) return;
+            if (isEditMode) toggleEditMode();
+            localStorage.setItem('currentDFA', JSON.stringify(dfa));
+            loadReportData();
         }
 
         async function renderReport(data) {
@@ -1433,9 +1544,9 @@
             if (data.revup && Object.keys(data.revup).length > 0) {
                 const appType = data.metadata && data.metadata.applicationType;
                 const sectionTitle = appType === 'newdfa' ? 'NEW DFA Information' : 'REVUP Information';
-                fragment.appendChild(createREVUPSection(data.revup, sectionTitle));
+                fragment.appendChild(createREVUPSection(data.revup, sectionTitle, 'revup'));
             } else if (data.newdfa && Object.keys(data.newdfa).length > 0) {
-                fragment.appendChild(createREVUPSection(data.newdfa, 'NEW DFA Information'));
+                fragment.appendChild(createREVUPSection(data.newdfa, 'NEW DFA Information', 'newdfa'));
             }
             
             if (data.pfd && Object.keys(data.pfd).length > 0) {
@@ -1448,6 +1559,9 @@
             
             if (data.facilityAnalysis && data.facilityAnalysis.length > 0) {
                 fragment.appendChild(createFacilityAnalysisSection(data.facilityAnalysis));
+            }
+            if (data.facilityImpactChoices && data.facilityImpactChoices.length > 0) {
+                fragment.appendChild(createImpactChoicesSection(data.facilityImpactChoices));
             }
 
             // Score last (matches PDF order)
@@ -1463,10 +1577,23 @@
             section.innerHTML = `
                 <h1 class="report-title">DFA - Design for Assembly Report</h1>
                 <p class="report-id">DFA ID: ${data.dfaId}</p>
+                <p class="report-subtitle">${revisionSummary(data)}</p>
                 <p class="report-subtitle">Design for Assembly - ${data.selection.type.toUpperCase()}</p>
                 <p class="report-date">Generated on: ${new Date().toLocaleString()}</p>
             `;
             return section;
+        }
+
+        function revisionSummary(data) {
+            const revs = DFA.revisionsOf(data);
+            let text = `Revision V${DFA.revOf(data)}`;
+            if (revs.length > 1) {
+                text += DFA.isSuperseded(data) ? ' (earlier revision, read-only)' : ' (latest)';
+                const from = (data.revup && data.revup.previousDfaId) || (data.metadata && data.metadata.upgradedFrom);
+                if (from) text += ` · revised from ${from}`;
+            }
+            if (data.legacyDfaId) text += ` · previous ID ${data.legacyDfaId}`;
+            return DFA.escapeHtml(text);
         }
 
         function createScoreSection(data) {
@@ -1498,7 +1625,7 @@
                             <tr>
                                 <th>Gate Status</th>
                                 <th>Tier 1: Overall Score</th>
-                                <th>Tier 2: Priority 5 Rules</th>
+                                <th>Tier 2: Priority 5 Requirements</th>
                                 <th>Decision &amp; Action Required</th>
                             </tr>
                         </thead>
@@ -1519,7 +1646,7 @@
                                 <td><strong>FAILED</strong></td>
                                 <td>&lt; 70.0% OR any score</td>
                                 <td>&lt; 100% (&ge; 1 P5 Fail)</td>
-                                <td>CAD freeze blocked. Immediate redesign required for failed rules.</td>
+                                <td>CAD freeze blocked. Immediate redesign required for failed requirements.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1528,7 +1655,7 @@
                     <h3>Score Breakdown</h3>
                     <p style="font-size:0.85rem;color:#5C6B7A;margin:0 0 16px;line-height:1.55;">
                         Formula: DFA Score % = 100 − (∑ Penalties / ∑ Applicable × 100).<br>
-                        Each rule value = Priority × Weightage. Fail = full penalty, Conditionally Passed = half. Applicable = full AMR catalog.
+                        Each requirement value = Priority × Weightage. Fail = full penalty, Conditionally Passed = half. Applicable = full AMR catalog.
                     </p>
                     <div class="score-item">
                         <span class="score-label">Tier 1 — Overall Score</span>
@@ -1547,7 +1674,7 @@
                         <span class="score-value">${scoreData.totalPenalties} / ${scoreData.totalApplicable}</span>
                     </div>
                     <div class="score-item">
-                        <span class="score-label">Applicable rules / Flagged</span>
+                        <span class="score-label">Applicable requirements / Flagged</span>
                         <span class="score-value">${scoreData.applicableCount || 0} / ${scoreData.failCount || scoreData.failedItems.length}</span>
                     </div>
                 </div>
@@ -1598,10 +1725,11 @@
             return section;
         }
 
-        function createREVUPSection(revupData, titleOverride) {
+        function createREVUPSection(revupData, titleOverride, storedKey) {
             const section = document.createElement('div');
             section.className = 'report-section';
-            const sectionKey = titleOverride && titleOverride.indexOf('NEW') === 0 ? 'newdfa' : 'revup';
+            const sectionKey = storedKey || 'revup';
+            const isNewDfa = !!(titleOverride && titleOverride.indexOf('NEW') === 0);
             const title = titleOverride || 'REVUP Information';
             
             section.innerHTML = `
@@ -1634,27 +1762,19 @@
                         <div class="info-label">Platform</div>
                         <div class="info-value">${revupData.platform || '<span class="empty">Not specified</span>'}</div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="platformId">
-                        <div class="info-label">Platform ID</div>
-                        <div class="info-value">${revupData.platformId || '<span class="empty">Not specified</span>'}</div>
-                    </div>
                     <div class="info-item editable" data-section="${sectionKey}" data-field="swimlanes">
                         <div class="info-label">Swimlanes</div>
                         <div class="info-value">${revupData.swimlanes || '<span class="empty">Not specified</span>'}</div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="milestone">
+                    <div class="info-item${isNewDfa ? '' : ' editable'}" data-section="${sectionKey}" data-field="milestone">
                         <div class="info-label">Build Milestone</div>
                         <div class="info-value">
                             <span class="milestone-badge">${revupData.milestone || 'Not specified'}</span>
                         </div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="versionApplicable">
-                        <div class="info-label">Version Applicable</div>
-                        <div class="info-value">${revupData.versionApplicable || '<span class="empty">Not specified</span>'}</div>
-                    </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="versionNumber">
+                    <div class="info-item" data-section="${sectionKey}" data-field="versionNumber">
                         <div class="info-label">Version Number</div>
-                        <div class="info-value">${revupData.versionNumber || '<span class="empty">Not specified</span>'}</div>
+                        <div class="info-value">V${DFA.revOf(dfaData)}</div>
                     </div>
                 </div>
             `;
@@ -1669,16 +1789,17 @@
             let processFlowHTML = '';
             if (pfdData.processSteps && pfdData.processSteps.length > 0) {
                 const stepsHTML = pfdData.processSteps.map((step, index) => {
-                    const stepName = String(step.name || step.stepName || '').trim() || `Step ${index + 1}`;
-                    const stepDesc = step.text || 'No description';
+                    const stepName = DFA.escapeHtml(String(step.name || step.stepName || '').trim() || `Step ${index + 1}`);
+                    const stepDesc = String(step.text || '').trim();
                     return `
                     <div class="pfd-step">
                         <div class="pfd-step-text">
-                            <div style="font-weight:700;color:#0B4F4A;margin-bottom:6px;font-family:'Space Grotesk',sans-serif;">${stepName}</div>
-                            <div>${stepDesc}</div>
+                            <div class="pfd-step-index">Step ${index + 1}</div>
+                            <div class="pfd-step-name">${stepName}</div>
+                            <p class="pfd-step-desc${stepDesc ? '' : ' empty'}">${stepDesc ? DFA.escapeHtml(stepDesc) : 'No description'}</p>
                         </div>
                         <div class="pfd-step-image">
-                            <img src="${step.image}" alt="${stepName}" loading="lazy">
+                            ${step.image ? `<img src="${step.image}" alt="${stepName}" loading="lazy">` : '<span>No image</span>'}
                         </div>
                     </div>
                     ${index < pfdData.processSteps.length - 1 ? '<div class="pfd-arrow" aria-hidden="true"></div>' : ''}
@@ -1752,7 +1873,7 @@
                 
                 step.commonPointsAMRs.forEach(amrId => {
                     const amrDetails = getAMRDetails(amrId);
-                    const st = (step.amrStatuses && step.amrStatuses[amrId]) || '—';
+                    const st = DFA.escapeHtml(DFA.displayValue('amrStatus', (step.amrStatuses && step.amrStatuses[amrId]) || '—'));
                     html += `
                         <div class="amr-requirement-item">
                             <div class="amr-requirement-id">${amrDetails.id} (Priority: ${amrDetails.priority}, Weightage: ${amrDetails.weightage}) · <strong>${st}</strong></div>
@@ -1766,16 +1887,18 @@
 
             if (step.categorySections && step.categorySections.length > 0) {
                 step.categorySections.forEach((section, idx) => {
-                    if (section.selectedAMRs && section.selectedAMRs.length > 0) {
-                        const categoryName = getCategoryName(section.category);
+                    if (section.category || (section.selectedAMRs && section.selectedAMRs.length > 0)) {
+                        const amrIds = section.selectedAMRs || [];
+                        const categoryName = DFA.escapeHtml(getCategoryName(section.category, section.categoryName));
                         html += `
                             <div class="amr-section-card">
-                                <div class="amr-section-title">📂 ${categoryName} (${section.selectedAMRs.length} AMRs)</div>
+                                <div class="amr-section-title">📂 Category/Swimlanes: ${categoryName} (${amrIds.length} AMRs)</div>
+                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No requirements are defined for this Category/Swimlanes.</div>'}
                         `;
                         
-                        section.selectedAMRs.forEach(amrId => {
+                        amrIds.forEach(amrId => {
                             const amrDetails = getAMRDetails(amrId);
-                            const st = (step.amrStatuses && step.amrStatuses[amrId]) || '—';
+                            const st = DFA.escapeHtml(DFA.displayValue('amrStatus', (step.amrStatuses && step.amrStatuses[amrId]) || '—'));
                             html += `
                                 <div class="amr-requirement-item">
                                     <div class="amr-requirement-id">${amrDetails.id} (Priority: ${amrDetails.priority}, Weightage: ${amrDetails.weightage}) · <strong>${st}</strong></div>
@@ -1798,7 +1921,7 @@
             return card;
         }
 
-        function getCategoryName(categoryKey) {
+        function getCategoryName(categoryKey, savedName) {
             const categoryMap = {
                 'AMR_CP': 'Common Points',
                 'AMR_CF': 'Chassis & Frame',
@@ -1808,7 +1931,7 @@
                 'AMR_EP': 'Electrical Peripherals',
                 'AMR_BP': 'Bodyworks & Plastics'
             };
-            return categoryMap[categoryKey] || categoryKey;
+            return DFA.optionLabel('amrCategory', categoryKey, savedName || categoryMap[categoryKey] || categoryKey);
         }
 
         function createFacilityAnalysisSection(facilityData) {
@@ -1880,6 +2003,32 @@
             return section;
         }
 
+        function impactChoiceLabel(choice) {
+            return DFA.optionLabel('facilityImpact', choice.value, choice.label || choice.value);
+        }
+
+        function createImpactChoicesSection(choices) {
+            const section = document.createElement('div');
+            section.className = 'report-section';
+            section.id = 'impactChoicesSection';
+            section.innerHTML = `
+                <h2 class="section-title">
+                    <span class="section-icon">🏭</span>
+                    Other Facility Impact Selections (${choices.length})
+                </h2>
+                <table class="facility-table">
+                    <thead><tr><th>Step</th><th>AMR ID</th><th>AMR Requirement</th><th>Facility Impact</th></tr></thead>
+                    <tbody>
+                        ${choices.map(c => {
+                            const d = getAMRDetails(c.amrId);
+                            return `<tr><td>${DFA.escapeHtml(c.stepNumber)}</td><td>${DFA.escapeHtml(d.id)}</td><td style="font-size: 0.85rem;">${DFA.escapeHtml(d.requirement || '')}</td><td><strong>${DFA.escapeHtml(impactChoiceLabel(c))}</strong></td></tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            return section;
+        }
+
         function createFacilitySectionCard(sectionKey, items) {
             const card = document.createElement('div');
             card.className = 'facility-section-card';
@@ -1930,14 +2079,14 @@
                         <td style="font-size: 0.85rem; line-height: 1.4;">${amrDetails.id}: ${amrDetails.requirement}</td>
                         <td>
                             <span style="padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600; ${statusStyle}">
-                                ${item.status}
+                                ${DFA.escapeHtml(DFA.displayValue('facilityStatus', item.status))}
                             </span>
                         </td>
                         <td>${item.tool || '-'}</td>
                         <td style="font-size: 0.8rem;">${item.impactCategory || '-'}</td>
                         <td style="font-size: 0.8rem;">${item.impactDesc || item.impact || '-'}</td>
-                        <td style="font-size: 0.8rem;">${item.costImpact || '-'}</td>
-                        <td style="font-size: 0.8rem;">${item.machineCTQ || '-'}</td>
+                        <td style="font-size: 0.8rem;">${DFA.escapeHtml(item.costImpact || '-')}</td>
+                        <td style="font-size: 0.8rem;">${DFA.escapeHtml(DFA.machineCtqText(item) || '-')}</td>
                         <td style="font-size: 0.8rem;">${item.alignmentFT || '-'}</td>
                     </tr>
                 `;
@@ -1959,7 +2108,7 @@
                     <div class="empty-state-icon">📋</div>
                     <h2>No Report Data Available</h2>
                     <p>Please complete the DFA form to generate a report.</p>
-                    <button class="btn btn-back" onclick="goBack()">← Go Back</button>
+                    <a class="btn btn-home" href="index.html"><svg class="home-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h5v-6h4v6h5V9"/></svg>Go to Home</a>
                 </div>
             `;
         }
@@ -2236,7 +2385,7 @@
 
                 const amrStatusOf = (step, amrId) => {
                     if (!step || !step.amrStatuses) return '-';
-                    return step.amrStatuses[amrId] || step.amrStatuses[resolveAmrId(amrId)] || '-';
+                    return DFA.displayValue('amrStatus', step.amrStatuses[amrId] || step.amrStatuses[resolveAmrId(amrId)] || '-');
                 };
 
                 // ===== COVER =====
@@ -2278,11 +2427,10 @@
                     ['Part Name', detailSrc.tcDescription || '-'],
                     ['Part Revision', detailSrc.partRevision || '-'],
                     ['Platform', detailSrc.platform || '-'],
-                    ['Platform ID', detailSrc.platformId || '-'],
                     ['Swimlanes', detailSrc.swimlanes || '-'],
                     ['Build Milestone', detailSrc.milestone || '-'],
-                    ['Version Applicable', detailSrc.versionApplicable || '-'],
-                    ['Version', detailSrc.versionNumber || '-'],
+                    ['Version', `V${DFA.revOf(dfaData)}`],
+                    ['Revised From', detailSrc.previousDfaId || dfaData.metadata?.upgradedFrom || '-'],
                     ['Status', dfaData.metadata?.status || 'In Progress'],
                     ['Created', dfaData.metadata?.createdAt ? new Date(dfaData.metadata.createdAt).toLocaleDateString() : '-'],
                     ['Last Updated', dfaData.metadata?.lastUpdated ? new Date(dfaData.metadata.lastUpdated).toLocaleDateString() : '-']
@@ -2318,17 +2466,25 @@
                         const step = dfaData.pfd.processSteps[i];
                         updateProgress(28 + ((i + 1) / dfaData.pfd.processSteps.length) * 12, `PFD step ${i + 1}...`);
 
+                        const pad = 6;
+                        const innerW = contentWidth - pad * 2;
                         const dims = step.image ? await loadImageSize(step.image) : null;
-                        const fitted = fitImageToWidth(dims?.w, dims?.h, maxImgW, maxImgH);
+                        const fitted = fitImageToWidth(dims?.w, dims?.h, Math.min(maxImgW, innerW), maxImgH);
                         const stepName = String(step.name || step.stepName || '').trim() || `Step ${i + 1}`;
-                        const titleLine = `Step ${i + 1}  |  ${stepName}`;
-                        const titleLines = doc.splitTextToSize(titleLine, contentWidth - 14);
-                        const descLines = doc.splitTextToSize(step.text || 'No description', contentWidth - 14);
-                        const titleH = Math.max(titleLines.length * 4.6, 4.6);
-                        const textH = Math.max(descLines.length * 4.2, 4.2);
-                        const pad = 5.5;
-                        const imgBlockH = step.image ? fitted.h : 10;
-                        const blockH = pad + titleH + 3 + textH + 4 + imgBlockH + pad + 2;
+                        const stepDesc = String(step.text || '').trim();
+                        const titleLH = 4.8;
+                        const descLH = 4.3;
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(10.5);
+                        const titleLines = doc.splitTextToSize(stepName, innerW);
+                        doc.setFont('helvetica', stepDesc ? 'normal' : 'italic');
+                        doc.setFontSize(9);
+                        const descLines = doc.splitTextToSize(stepDesc || 'No description', innerW);
+                        const labelH = 5;
+                        const titleH = titleLines.length * titleLH;
+                        const textH = descLines.length * descLH;
+                        const imgBlockH = step.image ? fitted.h : 12;
+                        const blockH = pad + labelH + titleH + 2 + textH + 4 + imgBlockH + pad;
 
                         if (yPos + Math.min(blockH, 40) > pageHeight - footerSafe) {
                             doc.addPage();
@@ -2345,32 +2501,49 @@
                         doc.setLineWidth(0.3);
                         doc.roundedRect(margin, cardY, contentWidth, blockH, 2, 2, 'FD');
 
+                        const tx = margin + pad;
+                        let ty = cardY + pad;
                         doc.setFont('helvetica', 'bold');
-                        doc.setFontSize(10);
+                        doc.setFontSize(8);
+                        doc.setTextColor(...tealMid);
+                        doc.text(`STEP ${i + 1}`, tx, ty + 3);
+                        ty += labelH;
+
+                        doc.setFontSize(10.5);
                         doc.setTextColor(...teal);
-                        doc.text(titleLines, margin + pad, cardY + 7.5);
+                        titleLines.forEach((l, n) => doc.text(l, tx, ty + 3.6 + n * titleLH));
+                        ty += titleH + 2;
 
-                        doc.setFont('helvetica', 'normal');
-                        doc.setFontSize(8.5);
-                        doc.setTextColor(...slate);
-                        doc.text(descLines, margin + pad, cardY + 7.5 + titleH + 1.5);
+                        doc.setFont('helvetica', stepDesc ? 'normal' : 'italic');
+                        doc.setFontSize(9);
+                        doc.setTextColor(...(stepDesc ? slate : muted));
+                        descLines.forEach((l, n) => doc.text(l, tx, ty + 3.1 + n * descLH));
+                        const imgY = ty + textH + 4;
 
-                        const imgY = cardY + 7.5 + titleH + 1.5 + textH + 2.5;
+                        const drawImgNote = (note) => {
+                            doc.setDrawColor(...line);
+                            doc.setFillColor(255, 255, 255);
+                            doc.setLineWidth(0.3);
+                            doc.roundedRect(tx, imgY, innerW, imgBlockH, 1.5, 1.5, 'FD');
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(8.5);
+                            doc.setTextColor(...muted);
+                            doc.text(note, tx + innerW / 2, imgY + imgBlockH / 2 + 1.2, { align: 'center' });
+                        };
                         try {
-                            if (step.image) {
+                            if (step.image && dims) {
                                 const fmt = getImageFormat(step.image);
-                                const xOff = margin + (contentWidth - fitted.w) / 2;
-                                doc.addImage(step.image, fmt || 'JPEG', xOff, imgY, fitted.w, fitted.h, undefined, 'MEDIUM');
+                                doc.setDrawColor(...line);
+                                doc.setFillColor(255, 255, 255);
+                                doc.setLineWidth(0.3);
+                                doc.roundedRect(tx, imgY, innerW, imgBlockH, 1.5, 1.5, 'FD');
+                                doc.addImage(step.image, fmt || 'JPEG', tx + (innerW - fitted.w) / 2, imgY, fitted.w, fitted.h, undefined, 'MEDIUM');
                             } else {
-                                doc.setFontSize(8);
-                                doc.setTextColor(...muted);
-                                doc.text('No image for this step', margin + pad, imgY + 6);
+                                drawImgNote(step.image ? 'Image could not be embedded' : 'No image for this step');
                             }
                         } catch (imgError) {
                             console.warn('PFD image embed failed', i + 1, imgError);
-                            doc.setFontSize(8);
-                            doc.setTextColor(...muted);
-                            doc.text('Image could not be embedded', margin + pad, imgY + 6);
+                            drawImgNote('Image could not be embedded');
                         }
 
                         yPos = cardY + blockH + 4;
@@ -2419,8 +2592,11 @@
                         }
 
                         (step.categorySections || []).forEach(section => {
-                            if (!section.selectedAMRs?.length) return;
-                            drawSubhead(`${getCategoryName(section.category)} (${section.selectedAMRs.length})`);
+                            if (!section.selectedAMRs?.length) {
+                                if (section.category) drawSubhead(`Category/Swimlanes: ${getCategoryName(section.category, section.categoryName)} (0)`);
+                                return;
+                            }
+                            drawSubhead(`Category/Swimlanes: ${getCategoryName(section.category, section.categoryName)} (${section.selectedAMRs.length})`);
                             const rows = section.selectedAMRs.map((amrId, idx) => {
                                 const d = getAMRDetails(amrId);
                                 return [
@@ -2480,19 +2656,24 @@
                                 `Impact Category: ${item.impactCategory || '-'}`,
                                 `Impact Desc: ${item.impactDesc || item.impact || '-'}`,
                                 `Cost Impact: ${item.costImpact || '-'}`,
-                                `Machine CTQ: ${item.machineCTQ || '-'}`,
+                                `Machine CTQ: ${DFA.machineCtqText(item) || '-'}`,
                                 `Alignment F&T: ${item.alignmentFT || '-'}`
                             ].join('\n');
                             return [
                                 String(index + 1),
                                 item.facility || '-',
                                 amrBlock,
-                                item.status || '-',
+                                DFA.displayValue('facilityStatus', item.status) || '-',
                                 details
                             ];
                         });
                         drawFacilityTable(rows);
                     }
+                }
+
+                if (dfaData.facilityImpactChoices?.length) {
+                    drawSectionBanner('Other Facility Impact Selections');
+                    drawKvGrid(dfaData.facilityImpactChoices.map(c => [`Step ${c.stepNumber} · ${c.amrId}`, impactChoiceLabel(c)]));
                 }
 
                 // ===== 6. SCORE (last) =====
@@ -2560,13 +2741,13 @@
                     const gateRows = [
                         ['PASS', '>= 85.0%', '100% (0 Critical Fails)', 'Design approved for tooling release and prototype build freeze.'],
                         ['CONDITIONAL PASS', '70.0% - 84.9%', '100% (0 Critical Fails)', 'Manufacturable. Requires signed engineering waiver for P3 deviations.'],
-                        ['FAILED', '< 70.0% OR any score', '< 100% (>= 1 P5 Fail)', 'CAD freeze blocked. Immediate redesign required for failed rules.']
+                        ['FAILED', '< 70.0% OR any score', '< 100% (>= 1 P5 Fail)', 'CAD freeze blocked. Immediate redesign required for failed requirements.']
                     ];
                     const activeGate = String(scoreData.gateStatus || 'FAILED');
                     ensureSpace(42);
                     doc.autoTable({
                         startY: yPos,
-                        head: [['Gate Status', 'Tier 1: Overall Score', 'Tier 2: Priority 5 Rules', 'Decision & Action Required']],
+                        head: [['Gate Status', 'Tier 1: Overall Score', 'Tier 2: Priority 5 Requirements', 'Decision & Action Required']],
                         body: gateRows,
                         theme: 'grid',
                         styles: {
@@ -2679,8 +2860,16 @@
             return currentY;
         }
 
+        let pendingEdits = {};
+        const EDIT_DROPDOWNS = { platform: 'platform', swimlanes: 'swimlanes', milestone: 'milestone' };
+
         function toggleEditMode() {
+            if (!isEditMode && (!dfaData || DFA.isSuperseded(dfaData))) {
+                alert('Earlier revisions are read-only. Open the latest revision to edit it.');
+                return;
+            }
             isEditMode = !isEditMode;
+            pendingEdits = {};
             const editBtn = document.getElementById('editBtn');
             const saveBtn = document.getElementById('saveBtn');
             const indicator = document.getElementById('editModeIndicator');
@@ -2717,6 +2906,18 @@
             });
         }
 
+        function showEditError(item, message) {
+            let err = item.querySelector('.edit-error');
+            if (!message) { if (err) err.remove(); return; }
+            if (!err) {
+                err = document.createElement('div');
+                err.className = 'edit-error';
+                err.setAttribute('role', 'alert');
+                item.appendChild(err);
+            }
+            err.textContent = message;
+        }
+
         function makeEditable(event) {
             if (!isEditMode) return;
 
@@ -2726,9 +2927,33 @@
             const section = item.dataset.section;
             const field = item.dataset.field;
 
-            if (valueElement.querySelector('input') || valueElement.querySelector('textarea')) return;
+            if (valueElement.querySelector('input, textarea, select')) return;
 
-            const isLongText = currentValue.length > 50;
+            const stored = pendingEdits[`${section}.${field}`];
+            const initial = stored ? stored.value
+                : ((dfaData[section] && dfaData[section][field]) || (currentValue === 'Not specified' ? '' : currentValue));
+            const record = (value) => { pendingEdits[`${section}.${field}`] = { section, field, value }; };
+
+            if (EDIT_DROPDOWNS[field]) {
+                const select = document.createElement('select');
+                const key = EDIT_DROPDOWNS[field];
+                const original = (dfaData[section] && dfaData[section][field]) || '';
+                select.innerHTML = `<option value="">-- Select --</option>` + DFA.optionsHtml(key, initial, original);
+                select.dataset.section = section;
+                select.dataset.field = field;
+                valueElement.innerHTML = '';
+                valueElement.appendChild(select);
+                select.focus();
+                select.addEventListener('click', (e) => e.stopPropagation());
+                select.addEventListener('change', () => record(select.value));
+                select.addEventListener('blur', () => {
+                    record(select.value);
+                    valueElement.textContent = select.value ? DFA.optionLabel(key, select.value) : 'Not specified';
+                });
+                return;
+            }
+
+            const isLongText = field !== 'tcNumber' && currentValue.length > 50;
             const inputElement = isLongText ? document.createElement('textarea') : document.createElement('input');
             
             if (!isLongText) {
@@ -2736,8 +2961,12 @@
             } else {
                 inputElement.rows = 3;
             }
+            if (field === 'tcNumber') {
+                inputElement.inputMode = 'numeric';
+                inputElement.placeholder = '10-digit TC number';
+            }
             
-            inputElement.value = currentValue === 'Not specified' ? '' : currentValue;
+            inputElement.value = initial;
             inputElement.dataset.section = section;
             inputElement.dataset.field = field;
 
@@ -2745,7 +2974,14 @@
             valueElement.appendChild(inputElement);
             inputElement.focus();
 
+            inputElement.addEventListener('input', () => {
+                record(inputElement.value);
+                if (field === 'tcNumber') showEditError(item, DFA.isValidTc(inputElement.value) ? '' : DFA.TC_MESSAGE);
+            });
+
             inputElement.addEventListener('blur', function() {
+                record(this.value);
+                if (field === 'tcNumber') showEditError(item, DFA.isValidTc(this.value) ? '' : DFA.TC_MESSAGE);
                 valueElement.textContent = this.value || 'Not specified';
             });
 
@@ -2759,13 +2995,26 @@
         }
 
         function saveChanges() {
-            const editedInputs = document.querySelectorAll('.info-value input, .info-value textarea');
-            
-            editedInputs.forEach(input => {
-                const section = input.dataset.section;
-                const field = input.dataset.field;
-                const value = input.value;
+            // Flush any field that is still open.
+            document.querySelectorAll('.info-value input, .info-value textarea, .info-value select').forEach(el => {
+                const section = el.dataset.section;
+                const field = el.dataset.field;
+                pendingEdits[`${section}.${field}`] = { section, field, value: el.value };
+            });
 
+            const edits = Object.values(pendingEdits);
+            const tcEdit = edits.find(e => e.field === 'tcNumber');
+            if (tcEdit && !DFA.isValidTc(tcEdit.value)) {
+                const item = document.querySelector('.info-item[data-field="tcNumber"]');
+                if (item) {
+                    showEditError(item, DFA.TC_MESSAGE);
+                    makeEditable({ currentTarget: item });
+                }
+                return;
+            }
+
+            edits.forEach(({ section, field, value }) => {
+                if (field === 'versionNumber' || field === 'versionApplicable') return;
                 if (dfaData[section]) {
                     dfaData[section][field] = value;
                 }
@@ -2781,7 +3030,6 @@
 
             showSuccessMessage('✓ Changes saved successfully!');
             toggleEditMode();
-            loadReportData();
         }
 
         function showSuccessMessage(message = '✓ Changes saved successfully!') {
@@ -2794,7 +3042,7 @@
         }
 
         function exportJSON() {
-            const dataStr = JSON.stringify(dfaData, null, 2);
+            const dataStr = DFA.exportJson(dfaData);
             const dataBlob = new Blob([dataStr], {type: 'application/json'});
             const url = URL.createObjectURL(dataBlob);
             const link = document.createElement('a');
@@ -2805,10 +3053,6 @@
             setTimeout(() => URL.revokeObjectURL(url), 100);
             
             showSuccessMessage('✅ JSON exported successfully!');
-        }
-
-        function goBack() {
-            window.location.href = 'index.html';
         }
 
         document.addEventListener('keydown', function(e) {

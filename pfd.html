@@ -6,7 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
 
     <title>DFA - Design for Assembly - Process Flow Diagram</title>
     
@@ -638,6 +638,7 @@
             display: flex;
             flex-direction: column;
             gap: 24px;
+            align-self: start;
         }
 
         .stats-card {
@@ -1178,7 +1179,28 @@
         .progress-step.active .progress-label,
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
+        .image-dropzone {
+            margin-bottom: 12px; padding: 20px; text-align: center; cursor: pointer;
+            border: 2px dashed #8FB9B4; border-radius: 12px; background: #F4FAF9; color: #15202B;
+            transition: background .15s, border-color .15s;
+        }
+        .image-dropzone:hover, .image-dropzone:focus {
+            outline: none; border-color: #147A72; background: #E6F5F3; box-shadow: 0 0 0 3px rgba(20,122,114,.18);
+        }
+        .image-dropzone.drag-over { border-color: #0B4F4A; border-style: solid; background: #CDEDE8; }
+        .image-dropzone strong { display: block; color: #0B4F4A; margin-bottom: 4px; overflow-wrap: anywhere; }
+        .image-dropzone span { font-size: .86rem; color: #5C6B7A; }
+        .image-dropzone img { display: block; max-width: 100%; max-height: 180px; margin: 0 auto 10px; border-radius: 8px; }
+        .image-dropzone img[hidden] { display: none; }
+        .image-drop-error { color: #B91C1C; font-size: .88rem; margin: -4px 0 10px; }
+        .image-drop-error:empty { display: none; }
+        .step-text, .preview-text, .reshuffle-text { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+        .pfd-card-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #0B4F4A; line-height: 1.35; margin: 0 0 4px; }
+        .pfd-card-desc { font-size: 0.92em; font-weight: 400; color: #44525F; line-height: 1.5; }
+        .pfd-card-desc.empty { color: #8A97A5; font-style: italic; }
+        .pfd-no-image { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; color: #8A97A5; background: #F4F6F8; }
 </style>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
@@ -1257,7 +1279,15 @@
                                 <span>Step Image</span>
                                 <span class="required">*</span>
                             </label>
-                            <input type="file" id="stepImage" class="form-file" accept="image/*" onchange="showImageSize(this)">
+                            <div class="image-dropzone" id="imageDropzone" tabindex="0" role="button"
+                                 aria-label="Step image drop area. Drag and drop an image here, or focus and press Ctrl+V or Cmd+V to paste a screenshot. Press Enter to choose a file."
+                                 aria-describedby="imageDropError">
+                                <img id="imageDropPreview" alt="Selected step image" hidden>
+                                <strong id="imageDropTitle">Drag &amp; drop an image or paste a screenshot</strong>
+                                <span id="imageDropHint">Click here, then press Ctrl+V (⌘+V on Mac) to paste from the clipboard</span>
+                            </div>
+                            <div class="image-drop-error" id="imageDropError" role="alert"></div>
+                            <input type="file" id="stepImage" class="form-file" accept="image/*" aria-label="Choose step image file" onchange="showImageSize(this)">
                             <div class="helper-text">
                                 <span>📸</span>
                                 <span>Upload an image for this process step (will be optimized automatically)</span>
@@ -1342,32 +1372,6 @@
 
             <!-- Sidebar -->
             <div class="sidebar">
-                <!-- Stats Card -->
-                <div class="stats-card">
-                    <div class="card-header">
-                        <div class="card-icon">📊</div>
-                        <h2 class="card-title">Summary</h2>
-                    </div>
-                    <div class="stats-grid">
-                        <div class="stat-item">
-                            <div class="stat-value" id="totalSteps">0</div>
-                            <div class="stat-label">Total Steps</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-value" id="totalImages">0</div>
-                            <div class="stat-label">Images</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-value" id="dataSize">0 KB</div>
-                            <div class="stat-label">Data Size</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-value" id="amrStepsCount">0</div>
-                            <div class="stat-label">AMR Steps</div>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Preview Card -->
                 <div class="stats-card">
                     <div class="card-header">
@@ -1427,6 +1431,7 @@
         let reshuffleDraggedIndex = null;
 
         window.addEventListener('load', function() {
+            if (DFA.blockSupersededEdit()) return;
             loadCurrentDFA();
             loadSavedData();
             checkStorageSize();
@@ -1492,8 +1497,120 @@
             });
         }
 
+        const imageDropzone = document.getElementById('imageDropzone');
+        let previewUrl = null;
+
+        function isImageFile(file) {
+            if (!file) return false;
+            if (file.type) return file.type.startsWith('image/');
+            return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(file.name || '');
+        }
+
+        function setDropError(message) {
+            document.getElementById('imageDropError').textContent = message || '';
+        }
+
+        function updateDropPreview(file) {
+            const img = document.getElementById('imageDropPreview');
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = file ? URL.createObjectURL(file) : null;
+            img.hidden = !file;
+            if (file) img.src = previewUrl; else img.removeAttribute('src');
+            document.getElementById('imageDropTitle').textContent = file
+                ? `Selected: ${file.name || 'image'}`
+                : 'Drag & drop an image or paste a screenshot';
+            document.getElementById('imageDropHint').textContent = file
+                ? 'Drop or paste another image to replace it'
+                : 'Click here, then press Ctrl+V (⌘+V on Mac) to paste from the clipboard';
+        }
+
+        // Route dropped or pasted files through the existing file input.
+        function useStepImage(file) {
+            const input = document.getElementById('stepImage');
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+            showImageSize(input);
+        }
+
+        function clearStepImage() {
+            document.getElementById('stepImage').value = '';
+            updateDropPreview(null);
+            setDropError('');
+        }
+
+        ['dragenter', 'dragover'].forEach(type => imageDropzone.addEventListener(type, (e) => {
+            e.preventDefault();
+            if (draggedIndex !== null) return;
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            imageDropzone.classList.add('drag-over');
+        }));
+        imageDropzone.addEventListener('dragleave', (e) => {
+            if (!imageDropzone.contains(e.relatedTarget)) imageDropzone.classList.remove('drag-over');
+        });
+        imageDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageDropzone.classList.remove('drag-over');
+            if (draggedIndex !== null) return;
+            const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+            const image = files.find(isImageFile);
+            if (!image) {
+                setDropError('That file is not an image. Please drop an image file such as PNG, JPG, GIF or WebP.');
+                return;
+            }
+            useStepImage(image);
+            imageDropzone.focus();
+        });
+
+        document.addEventListener('paste', (e) => {
+            const onZone = imageDropzone === document.activeElement;
+            const target = e.target;
+            const inTextField = target && target.matches && target.matches('input[type="text"], textarea, [contenteditable="true"]');
+            const data = e.clipboardData;
+            if (!data) return;
+            const files = Array.from(data.files || []);
+            if (!files.length) {
+                Array.from(data.items || []).forEach(item => {
+                    const file = item.kind === 'file' && item.getAsFile();
+                    if (file) files.push(file);
+                });
+            }
+            const image = files.find(isImageFile);
+            if (inTextField && (!image || (data.getData('text/plain') || '').trim())) return;
+            if (document.getElementById('reshuffleModal').classList.contains('active')) return;
+            if (!image) {
+                if (onZone) {
+                    e.preventDefault();
+                    setDropError('The clipboard does not contain an image. Take a screenshot or copy an image, then paste again.');
+                }
+                return;
+            }
+            e.preventDefault();
+            const ext = (image.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+            useStepImage(new File([image], `screenshot-${Date.now()}.${ext}`, { type: image.type || 'image/png' }));
+            imageDropzone.focus();
+        });
+
+        imageDropzone.addEventListener('click', () => imageDropzone.focus());
+        imageDropzone.addEventListener('dblclick', () => document.getElementById('stepImage').click());
+        imageDropzone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('stepImage').click();
+            }
+        });
+
         function showImageSize(input) {
             const infoDiv = document.getElementById('imageSizeInfo');
+            const file = input.files && input.files[0];
+            if (file && !isImageFile(file)) {
+                clearStepImage();
+                infoDiv.textContent = '';
+                setDropError('That file is not an image. Please choose an image file such as PNG, JPG, GIF or WebP.');
+                return;
+            }
+            setDropError('');
+            updateDropPreview(file || null);
             if (input.files && input.files[0]) {
                 const fileSizeKB = (input.files[0].size / 1024).toFixed(2);
                 const fileSizeMB = (input.files[0].size / 1024 / 1024).toFixed(2);
@@ -1517,7 +1634,7 @@
 
         function goBackToStartForm() {
             const type = currentDFA && currentDFA.metadata && currentDFA.metadata.applicationType;
-            window.location.href = type === 'revup' ? 'revup.html' : 'newdfa.html';
+            window.location.href = type === 'revup' ? 'revup.html?edit=1' : 'newdfa.html';
         }
 
         function loadCurrentDFA() {
@@ -1541,6 +1658,17 @@
                 updateEditButton();
                 console.log('Loaded PFD data:', currentDFA.pfd);
             }
+        }
+
+        function stepImageHtml(step, stepName, cls) {
+            return step.image
+                ? `<img src="${step.image}" alt="${DFA.escapeHtml(stepName)}" class="${cls}" loading="lazy">`
+                : `<div class="${cls} pfd-no-image">No image</div>`;
+        }
+
+        function stepTextHtml(step, stepName) {
+            const desc = String(step.text || '').trim();
+            return `<div class="pfd-card-name">${DFA.escapeHtml(stepName)}</div><div class="pfd-card-desc${desc ? '' : ' empty'}">${desc ? DFA.escapeHtml(desc) : 'No description'}</div>`;
         }
 
         function getStepName(step) {
@@ -1589,7 +1717,7 @@
 
                     processSteps.push(step);
 
-                    imageInput.value = '';
+                    clearStepImage();
                     nameInput.value = '';
                     textInput.value = '';
                     document.getElementById('imageSizeInfo').textContent = '';
@@ -1646,10 +1774,9 @@
                         </button>
                     </div>
                     <div class="step-content">
-                        <img src="${step.image}" alt="${stepName}" class="step-image" loading="lazy">
+                        ${stepImageHtml(step, stepName, 'step-image')}
                         <div class="step-text">
-                            <div style="font-weight:700;color:#0B4F4A;margin-bottom:6px;font-family:'Space Grotesk',sans-serif;">${stepName}</div>
-                            <div>${step.text || ''}</div>
+                            ${stepTextHtml(step, stepName)}
                         </div>
                     </div>
                 `;
@@ -1661,6 +1788,7 @@
 
                 item.addEventListener('dragend', () => {
                     item.classList.remove('dragging');
+                    draggedIndex = null;
                     document.querySelectorAll('.step-item').forEach(i => i.classList.remove('drag-over'));
                 });
 
@@ -1704,14 +1832,6 @@
         }
 
         function updateShowcase() {
-            document.getElementById('totalSteps').textContent = processSteps.length;
-            document.getElementById('totalImages').textContent = processSteps.length;
-            document.getElementById('amrStepsCount').textContent = processSteps.length;
-            
-            const dataStr = JSON.stringify(processSteps);
-            const sizeKB = (new Blob([dataStr]).size / 1024).toFixed(2);
-            document.getElementById('dataSize').textContent = sizeKB + ' KB';
-
             const showcaseList = document.getElementById('showcaseList');
             
             if (processSteps.length === 0) {
@@ -1731,10 +1851,9 @@
                 const stepName = getStepName(step) || `Step ${index + 1}`;
                 item.innerHTML = `
                     <div class="preview-number">${index + 1}</div>
-                    <img src="${step.image}" alt="${stepName}" class="preview-image" loading="lazy">
+                    ${stepImageHtml(step, stepName, 'preview-image')}
                     <div class="preview-text">
-                        <div style="font-weight:700;margin-bottom:4px;">${stepName}</div>
-                        <div>${step.text || ''}</div>
+                        ${stepTextHtml(step, stepName)}
                     </div>
                 `;
                 showcaseList.appendChild(item);
@@ -1776,10 +1895,9 @@
                 item.innerHTML = `
                     <div class="reshuffle-number">${index + 1}</div>
                     <div class="reshuffle-content">
-                        <img src="${step.image}" alt="${stepName}" class="reshuffle-image" loading="lazy">
+                        ${stepImageHtml(step, stepName, 'reshuffle-image')}
                         <div class="reshuffle-text">
-                            <div style="font-weight:700;margin-bottom:4px;">${stepName}</div>
-                            <div>${step.text || ''}</div>
+                            ${stepTextHtml(step, stepName)}
                         </div>
                     </div>
                     <div class="reshuffle-handle" title="Drag to reorder">⋮⋮</div>
@@ -1907,7 +2025,7 @@
         function resetForm() {
             if (confirm('Are you sure you want to reset? This will clear all process steps.')) {
                 processSteps = [];
-                document.getElementById('stepImage').value = '';
+                clearStepImage();
                 document.getElementById('stepText').value = '';
                 document.getElementById('imageSizeInfo').textContent = '';
                 renderStepsList();

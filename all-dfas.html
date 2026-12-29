@@ -6,7 +6,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
 
     <title>DFA - Design for Assembly | All DFAs</title>
     
@@ -966,7 +966,13 @@
         .progress-step.active .progress-label,
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
+        .revision-info { font-size: .75rem; font-weight: 500; color: #5C6B7A; margin-top: 4px; line-height: 1.5; }
+        .revision-info a { color: #147A72; font-weight: 700; margin-right: 4px; }
+        .revision-pill { display: inline-block; background: #E6F5F3; color: #0B4F4A; border-radius: 10px; padding: 1px 8px; font-weight: 700; }
+        .btn-revup { background: #C45C26; color: white; }
+        .btn-revup:hover { background: #A44A1C; }
 </style>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
@@ -985,8 +991,8 @@
                 <button class="btn btn-export" onclick="exportAllData()">
                     📥 Export All
                 </button>
-                <button class="btn btn-clear" onclick="confirmClearAll()">
-                    🗑️ Clear All
+                <button class="btn btn-home" onclick="window.location.href='admin.html'">
+                    🔐 Admin
                 </button>
             </div>
         </div>
@@ -996,7 +1002,7 @@
                 <div class="stat-icon total">📋</div>
                 <div class="stat-info">
                     <h3 id="totalCount">0</h3>
-                    <p>Total DFAs</p>
+                    <p>Total DFA Revisions</p>
                 </div>
             </div>
             <div class="stat-card">
@@ -1071,7 +1077,7 @@
                             <span>🔖</span>
                             <span>DFA ID</span>
                         </label>
-                        <input type="text" class="filter-input" id="filterDfaId" placeholder="e.g., DFA-2024-001">
+                        <input type="text" class="filter-input" id="filterDfaId" placeholder="e.g., DFA-20261229-110905">
                     </div>
 
                     <div class="filter-group">
@@ -1097,7 +1103,7 @@
                             <span>🏷️</span>
                             <span>TC Number</span>
                         </label>
-                        <input type="text" class="filter-input" id="filterTcNumber" placeholder="e.g., TC-12345">
+                        <input type="text" class="filter-input" id="filterTcNumber" placeholder="e.g., 1234567890">
                     </div>
 
                     <div class="filter-group">
@@ -1107,15 +1113,6 @@
                         </label>
                         <select class="filter-select" id="filterMilestone">
                             <option value="">All Milestones</option>
-                            <option value="POC">POC</option>
-                            <option value="MK1">MK1</option>
-                            <option value="MK2">MK2</option>
-                            <option value="MK3">MK3</option>
-                            <option value="X1">X1</option>
-                            <option value="LVPT">LVPT</option>
-                            <option value="HVPT">HVPT</option>
-                            <option value="SOP">SOP</option>
-                            <option value="Post SOP">Post SOP</option>
                         </select>
                     </div>
 
@@ -1258,24 +1255,6 @@
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
                 <button class="btn btn-clear" onclick="confirmDelete()">Delete</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal" id="clearAllModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>⚠️ Clear All DFAs</h2>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to delete ALL DFA reports?</p>
-                <p style="color: #e74c3c; margin-top: 10px; font-weight: 600;">
-                    This will permanently delete all <span id="clearAllCount">0</span> DFAs and cannot be undone.
-                </p>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" onclick="closeClearAllModal()">Cancel</button>
-                <button class="btn btn-clear" onclick="clearAllDFAs()">Delete All</button>
             </div>
         </div>
     </div>
@@ -1434,7 +1413,7 @@
             if (!p5Clear || overallScore < 70) {
                 return {
                     gateStatus: 'FAILED',
-                    gateAction: 'CAD freeze blocked. Immediate redesign required for failed rules.',
+                    gateAction: 'CAD freeze blocked. Immediate redesign required for failed requirements.',
                     gateColor: 'poor'
                 };
             }
@@ -1546,11 +1525,20 @@
 
         function populatePlatformFilter() {
             const platforms = new Set();
+            DFA.getOptions('platform').forEach(o => platforms.add(o.value));
             allDFAs.forEach(dfa => {
                 if (dfa.revup && dfa.revup.platform) {
                     platforms.add(dfa.revup.platform);
                 }
             });
+
+            const milestoneSelect = document.getElementById('filterMilestone');
+            const milestones = DFA.getOptions('milestone').map(o => [o.value, o.label]);
+            allDFAs.forEach(dfa => {
+                const m = dfa.revup && dfa.revup.milestone;
+                if (m && !milestones.some(([v]) => v === m)) milestones.push([m, m]);
+            });
+            milestones.forEach(([value, label]) => milestoneSelect.appendChild(new Option(label, value)));
 
             const select = document.getElementById('filterPlatform');
             platforms.forEach(platform => {
@@ -1650,7 +1638,7 @@
         function applyAllFilters() {
             filteredDFAs = allDFAs.filter(dfa => {
                 // DFA ID filter
-                if (activeFilters.dfaId && !dfa.dfaId.toLowerCase().includes(activeFilters.dfaId.toLowerCase())) {
+                if (activeFilters.dfaId && !`${dfa.dfaId} ${dfa.legacyDfaId || ''}`.toLowerCase().includes(activeFilters.dfaId.toLowerCase())) {
                     return false;
                 }
 
@@ -1900,6 +1888,7 @@
                 filteredDFAs = allDFAs.filter(dfa => {
                     const searchableText = `
                         ${dfa.dfaId}
+                        ${dfa.legacyDfaId || ''}
                         ${dfa.revup?.dfaOwner || ''}
                         ${dfa.revup?.tcNumber || ''}
                         ${dfa.revup?.platform || ''}
@@ -2075,7 +2064,7 @@
 
                 html += `
                     <tr>
-                        <td class="dfa-id-cell dfa-id-col">${dfa.dfaId}</td>
+                        <td class="dfa-id-cell dfa-id-col">${dfa.dfaId}${revisionInfoHtml(dfa)}</td>
                         <td><span class="type-badge ${type}">${type.toUpperCase()}</span></td>
                         <td>${owner}</td>
                         <td>${tcNumber}</td>
@@ -2091,9 +2080,13 @@
                                 <button class="action-btn btn-view" onclick="viewDFA('${dfa.dfaId}')">
                                     👁️ View
                                 </button>
+                                ${DFA.isSuperseded(dfa) ? '' : `
                                 <button class="action-btn btn-edit" onclick="editDFA('${dfa.dfaId}')">
                                     ✏️ Edit
                                 </button>
+                                <button class="action-btn btn-revup" onclick="revupDFA('${dfa.dfaId}')">
+                                    🚀 Revup
+                                </button>`}
                                 <button class="action-btn btn-download" onclick="downloadDFA('${dfa.dfaId}')">
                                     📥 Report
                                 </button>
@@ -2200,7 +2193,7 @@
                     filteredDFAs.sort((a, b) => new Date(a.metadata.createdAt) - new Date(b.metadata.createdAt));
                     break;
                 case 'id':
-                    filteredDFAs.sort((a, b) => a.dfaId.localeCompare(b.dfaId));
+                    filteredDFAs.sort((a, b) => a.dfaId.localeCompare(b.dfaId, undefined, { numeric: true }));
                     break;
                 case 'type':
                     filteredDFAs.sort((a, b) => a.metadata.applicationType.localeCompare(b.metadata.applicationType));
@@ -2257,7 +2250,7 @@
                 localStorage.setItem('currentDFA', JSON.stringify(dfa));
                 
                 if (dfa.metadata.applicationType === 'revup') {
-                    window.location.href = 'revup.html';
+                    window.location.href = 'revup.html?edit=1';
                 } else {
                     window.location.href = 'newdfa.html';
                 }
@@ -2304,29 +2297,20 @@
             }
         }
 
-        function confirmClearAll() {
-            const count = allDFAs.length;
-            if (count === 0) {
-                showToast('No DFAs to clear', true);
-                return;
-            }
-            
-            document.getElementById('clearAllCount').textContent = count;
-            document.getElementById('clearAllModal').classList.add('show');
+        function revupDFA(dfaId) {
+            window.location.href = 'revup.html?from=' + encodeURIComponent(dfaId);
         }
 
-        function closeClearAllModal() {
-            document.getElementById('clearAllModal').classList.remove('show');
-        }
-
-        function clearAllDFAs() {
-            localStorage.removeItem('allDFAData');
-            localStorage.removeItem('dfaList');
-            localStorage.removeItem('currentDFA');
-            
-            showToast('All DFAs cleared successfully');
-            closeClearAllModal();
-            loadAllDFAs();
+        function revisionInfoHtml(dfa) {
+            const revs = DFA.revisionsOf(dfa);
+            const latest = !revs.length || revs[revs.length - 1].dfaId === dfa.dfaId;
+            const others = revs.filter(r => r.dfaId !== dfa.dfaId)
+                .map(r => `<a href="#" onclick="viewDFA('${r.dfaId}'); return false;" title="View ${r.dfaId}">V${DFA.revOf(r)}</a>`).join(' ');
+            return `<div class="revision-info">
+                <span class="revision-pill">V${DFA.revOf(dfa)} · ${latest ? 'Latest' : 'Earlier revision'}</span>
+                ${others ? `<div>Other revisions: ${others}</div>` : ''}
+                ${dfa.legacyDfaId ? `<div>Previous ID: ${DFA.escapeHtml(dfa.legacyDfaId)}</div>` : ''}
+            </div>`;
         }
 
         function exportAllData() {
@@ -2336,7 +2320,7 @@
             }
 
             const allDFAData = JSON.parse(localStorage.getItem('allDFAData') || '{}');
-            const dataStr = JSON.stringify(allDFAData, null, 2);
+            const dataStr = DFA.exportJson(allDFAData);
             const dataBlob = new Blob([dataStr], {type: 'application/json'});
             const url = URL.createObjectURL(dataBlob);
             const link = document.createElement('a');
@@ -2378,7 +2362,6 @@
             }
             if (e.key === 'Escape') {
                 closeDeleteModal();
-                closeClearAllModal();
             }
         });
     </script>
