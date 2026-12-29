@@ -1055,7 +1055,7 @@
         <div class="info-banner">
             <div class="info-banner-icon">💡</div>
             <div class="info-banner-text">
-                <p><strong>How it works:</strong> Common Points are auto-loaded. Set each AMR to <strong>Pass / Fail / Not Applicable / Conditionally Passed</strong>. Add a Category/Swimlanes (e.g. Chassis) to load all of its AMRs with the same status dropdowns. Use the bulk status controls on each step to set many rules at once. Fail &amp; Conditionally Passed feed the DFA score formula.</p>
+                <p><strong>How it works:</strong> Common Points are auto-loaded. Set each AMR to <strong>Pass / Fail / Not Applicable / Conditionally Passed</strong>. Add a Category/Swimlanes (e.g. Chassis) to load all of its AMRs with the same status dropdowns. Use the bulk status controls on each step to set many requirements at once. Fail &amp; Conditionally Passed feed the DFA score formula.</p>
             </div>
         </div>
 
@@ -1086,7 +1086,7 @@
         <div class="bulk-bar" id="pageBulkBar">
             <strong>All steps</strong>
             <select id="pageBulkStatus" aria-label="Status to apply to all steps" onchange="refreshBulkBar()"></select>
-            <button type="button" id="pageBulkApply" onclick="applyBulkToAllSteps()" disabled>Apply to all rules on this page</button>
+            <button type="button" id="pageBulkApply" onclick="applyBulkToAllSteps()" disabled>Apply to all requirements on this page</button>
         </div>
 
         <!-- Steps Container -->
@@ -1430,7 +1430,7 @@
             selBtn.textContent = `Apply to selected (${selected})`;
             selBtn.disabled = !editable || !status || !selected;
             const allBtn = document.getElementById(`${stepId}_bulk_all`);
-            allBtn.textContent = `Apply to all ${checks.length} rules in Step ${step.number}`;
+            allBtn.textContent = `Apply to all ${checks.length} requirement${checks.length === 1 ? '' : 's'} in Step ${step.number}`;
             allBtn.disabled = !editable || !status || !checks.length;
             document.getElementById(`${stepId}_bulk_clear`).disabled = !selected;
             refreshBulkBar();
@@ -1440,7 +1440,7 @@
             const status = document.getElementById('pageBulkStatus').value;
             const total = steps.reduce((n, s) => n + ruleChecks(s.id).length, 0);
             const btn = document.getElementById('pageBulkApply');
-            btn.textContent = `Apply to all ${total} rules on this page (${steps.length} step${steps.length === 1 ? '' : 's'})`;
+            btn.textContent = `Apply to all ${total} requirement${total === 1 ? '' : 's'} on this page (${steps.length} step${steps.length === 1 ? '' : 's'})`;
             btn.disabled = !canBulkEdit() || !status || !total;
         }
 
@@ -1468,7 +1468,7 @@
             const chosen = ruleChecks(stepId).filter(c => c.checked);
             const n = setStatusForRules(step, chosen, status);
             clearBulkSelection(stepId);
-            showToast(`✅ Set ${n} rule${n === 1 ? '' : 's'} in Step ${step.number} to ${DFA.optionLabel('amrStatus', status)}`);
+            showToast(`✅ Set ${n} requirement${n === 1 ? '' : 's'} in Step ${step.number} to ${DFA.optionLabel('amrStatus', status)}`);
         }
 
         function applyBulkToStep(stepId) {
@@ -1478,10 +1478,10 @@
             const checks = ruleChecks(stepId);
             if (!checks.length) return;
             const label = DFA.optionLabel('amrStatus', status);
-            if (!confirm(`Set all ${checks.length} rules in Step ${step.number} to "${label}"? This overwrites any status already chosen in this step.`)) return;
+            if (!confirm(`Set all ${checks.length} requirements in Step ${step.number} to "${label}"? This overwrites any status already chosen in this step.`)) return;
             const n = setStatusForRules(step, checks, status);
             clearBulkSelection(stepId);
-            showToast(`✅ Set all ${n} rules in Step ${step.number} to ${label}`);
+            showToast(`✅ Set all ${n} requirements in Step ${step.number} to ${label}`);
         }
 
         function applyBulkToAllSteps() {
@@ -1491,9 +1491,9 @@
             const total = targets.reduce((n, [, c]) => n + c.length, 0);
             if (!total) return;
             const label = DFA.optionLabel('amrStatus', status);
-            if (!confirm(`Set all ${total} rules across ${targets.length} step${targets.length === 1 ? '' : 's'} on this page to "${label}"? This overwrites any status already chosen.`)) return;
+            if (!confirm(`Set all ${total} requirements across ${targets.length} step${targets.length === 1 ? '' : 's'} on this page to "${label}"? This overwrites any status already chosen.`)) return;
             targets.forEach(([s, c]) => { setStatusForRules(s, c, status); clearBulkSelection(s.id); });
-            showToast(`✅ Set all ${total} rules to ${label}`);
+            showToast(`✅ Set all ${total} requirements to ${label}`);
         }
 
         function updateStatusSummary(stepId) {
@@ -1599,7 +1599,7 @@
                             <span>Common Points — all listed (set Pass / Fail / N/A / Conditionally Passed)</span>
                         </div>
                     </div>
-                    ${groupSelectHtml(step.id, `${step.id}_common_list`, 'Select all rules in Common Points')}
+                    ${groupSelectHtml(step.id, `${step.id}_common_list`, 'Select all requirements in Common Points')}
                     <div class="amr-status-list" id="${step.id}_common_list">
                         ${commonRows}
                     </div>
@@ -1670,7 +1670,7 @@
                     </select>
                 </div>
                 <div id="${section.id}_amr_container" style="display: ${section.category ? 'block' : 'none'};">
-                    ${groupSelectHtml(stepId, `${section.id}_selected_list`, 'Select all rules in this Category/Swimlanes')}
+                    ${groupSelectHtml(stepId, `${section.id}_selected_list`, 'Select all requirements in this Category/Swimlanes')}
                     <div class="amr-status-list" id="${section.id}_selected_list"></div>
                     <div class="selected-count">
                         AMRs in this Category/Swimlanes: <span id="${section.id}_count">${(section.selectedAMRs || []).length}</span>
@@ -1744,7 +1744,7 @@
             if (!list) return;
             list.innerHTML = items.length
                 ? items.map(amr => amrRowHtml(stepId, amr)).join('')
-                : '<div class="amr-status-row"><div class="amr-req">No AMR rules are defined for this Category/Swimlanes yet.</div></div>';
+                : '<div class="amr-status-row"><div class="amr-req">No requirements are defined for this Category/Swimlanes yet.</div></div>';
             const count = document.getElementById(`${sectionId}_count`);
             if (count) count.textContent = items.length;
             refreshBulkStep(stepId);

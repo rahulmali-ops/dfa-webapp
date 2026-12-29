@@ -1521,7 +1521,7 @@
                 const tbodyId = `step_${step.number}_${group.key}_tbody`;
                 if (!group.amrIds.length) {
                     const empty = document.getElementById(tbodyId);
-                    if (empty) empty.innerHTML = '<tr><td colspan="7">No AMR rules are defined for this Category/Swimlanes.</td></tr>';
+                    if (empty) empty.innerHTML = '<tr><td colspan="7">No requirements are defined for this Category/Swimlanes.</td></tr>';
                 }
                 group.amrIds.forEach((amrId, index) => {
                     renderAMRRow(step.number, amrId, index, tbodyId);
@@ -1586,7 +1586,7 @@
                 <td style="font-size: 13px; line-height: 1.45;">
                     <div style="font-weight: 700; color: #0B4F4A; font-family: 'Space Grotesk', sans-serif; margin-bottom: 4px;">${amrId}</div>
                     <div style="color: #15202B;">${requirement}</div>
-                    <div style="margin-top: 6px; font-size: 11px; color: #5C6B7A;">Priority ${priority} · Weightage ${weightage} · Rule value ${priority !== '-' && weightage !== '-' ? (priority * weightage) : '-'}</div>
+                    <div style="margin-top: 6px; font-size: 11px; color: #5C6B7A;">Priority ${priority} · Weightage ${weightage} · Requirement value ${priority !== '-' && weightage !== '-' ? (priority * weightage) : '-'}</div>
                 </td>
                 <td style="font-size: 11px;">
                     <span style="padding: 4px 8px; border-radius: 4px; font-weight: 600; background: ${getStatusColor(amrStatus)};">${DFA.escapeHtml(DFA.displayValue('amrStatus', amrStatus))}</span>

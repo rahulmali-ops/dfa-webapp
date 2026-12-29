@@ -1318,7 +1318,7 @@
 
             if (!p5Clear || overallScore < 70) {
                 gateStatus = 'FAILED';
-                gateAction = 'CAD freeze blocked. Immediate redesign required for failed rules.';
+                gateAction = 'CAD freeze blocked. Immediate redesign required for failed requirements.';
                 gateColor = 'gate-failed';
             } else if (overallScore >= 85) {
                 gateStatus = 'PASS';
@@ -1598,7 +1598,7 @@
                             <tr>
                                 <th>Gate Status</th>
                                 <th>Tier 1: Overall Score</th>
-                                <th>Tier 2: Priority 5 Rules</th>
+                                <th>Tier 2: Priority 5 Requirements</th>
                                 <th>Decision &amp; Action Required</th>
                             </tr>
                         </thead>
@@ -1619,7 +1619,7 @@
                                 <td><strong>FAILED</strong></td>
                                 <td>&lt; 70.0% OR any score</td>
                                 <td>&lt; 100% (&ge; 1 P5 Fail)</td>
-                                <td>CAD freeze blocked. Immediate redesign required for failed rules.</td>
+                                <td>CAD freeze blocked. Immediate redesign required for failed requirements.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1628,7 +1628,7 @@
                     <h3>Score Breakdown</h3>
                     <p style="font-size:0.85rem;color:#5C6B7A;margin:0 0 16px;line-height:1.55;">
                         Formula: DFA Score % = 100 − (∑ Penalties / ∑ Applicable × 100).<br>
-                        Each rule value = Priority × Weightage. Fail = full penalty, Conditionally Passed = half. Applicable = full AMR catalog.
+                        Each requirement value = Priority × Weightage. Fail = full penalty, Conditionally Passed = half. Applicable = full AMR catalog.
                     </p>
                     <div class="score-item">
                         <span class="score-label">Tier 1 — Overall Score</span>
@@ -1647,7 +1647,7 @@
                         <span class="score-value">${scoreData.totalPenalties} / ${scoreData.totalApplicable}</span>
                     </div>
                     <div class="score-item">
-                        <span class="score-label">Applicable rules / Flagged</span>
+                        <span class="score-label">Applicable requirements / Flagged</span>
                         <span class="score-value">${scoreData.applicableCount || 0} / ${scoreData.failCount || scoreData.failedItems.length}</span>
                     </div>
                 </div>
@@ -1870,7 +1870,7 @@
                         html += `
                             <div class="amr-section-card">
                                 <div class="amr-section-title">📂 Category/Swimlanes: ${categoryName} (${amrIds.length} AMRs)</div>
-                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No AMR rules are defined for this Category/Swimlanes.</div>'}
+                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No requirements are defined for this Category/Swimlanes.</div>'}
                         `;
                         
                         amrIds.forEach(amrId => {
@@ -2719,13 +2719,13 @@
                     const gateRows = [
                         ['PASS', '>= 85.0%', '100% (0 Critical Fails)', 'Design approved for tooling release and prototype build freeze.'],
                         ['CONDITIONAL PASS', '70.0% - 84.9%', '100% (0 Critical Fails)', 'Manufacturable. Requires signed engineering waiver for P3 deviations.'],
-                        ['FAILED', '< 70.0% OR any score', '< 100% (>= 1 P5 Fail)', 'CAD freeze blocked. Immediate redesign required for failed rules.']
+                        ['FAILED', '< 70.0% OR any score', '< 100% (>= 1 P5 Fail)', 'CAD freeze blocked. Immediate redesign required for failed requirements.']
                     ];
                     const activeGate = String(scoreData.gateStatus || 'FAILED');
                     ensureSpace(42);
                     doc.autoTable({
                         startY: yPos,
-                        head: [['Gate Status', 'Tier 1: Overall Score', 'Tier 2: Priority 5 Rules', 'Decision & Action Required']],
+                        head: [['Gate Status', 'Tier 1: Overall Score', 'Tier 2: Priority 5 Requirements', 'Decision & Action Required']],
                         body: gateRows,
                         theme: 'grid',
                         styles: {

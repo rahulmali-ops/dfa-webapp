@@ -72,7 +72,7 @@
             key: 'amrCategory',
             label: 'AMR Category/Swimlanes',
             usedOn: 'AMR Requirements',
-            note: 'Built-in Category/Swimlanes load their AMR catalog. Newly added ones start with no AMR rules. This list is separate from the Swimlanes field on the DFA form.',
+            note: 'Built-in Category/Swimlanes load their AMR catalog. Newly added ones start with no requirements. This list is separate from the Swimlanes field on the DFA form.',
             keepValue: true,
             defaults: [
                 { value: 'AMR_CF', label: 'Chassis & Frame' },
