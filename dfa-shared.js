@@ -36,6 +36,7 @@
     const DROPDOWNS = [
         {
             key: 'platform',
+            group: 'DFA details',
             label: 'Platform',
             usedOn: 'NEW DFA, REVUP, Report',
             legacyKey: 'platforms',
@@ -43,6 +44,7 @@
         },
         {
             key: 'swimlanes',
+            group: 'DFA details',
             label: 'Swimlanes',
             usedOn: 'NEW DFA, REVUP, Report',
             legacyKey: 'swimlanes',
@@ -50,13 +52,16 @@
         },
         {
             key: 'milestone',
+            group: 'DFA details',
             label: 'Build Milestone',
             usedOn: 'REVUP milestone selector, Report, All DFAs filter (order is the upgrade sequence)',
             locked: ['POC'],
+            pinnedFirst: 'POC',
             defaults: plain(['POC', 'MK1', 'MK2', 'MK3', 'X1', 'LVPT', 'HVPT', 'SOP', 'Post SOP'])
         },
         {
             key: 'amrStatus',
+            group: 'AMR Requirements',
             label: 'AMR Status',
             usedOn: 'AMR Requirements',
             note: 'Only the built-in Fail and Conditionally Passed statuses affect the DFA score. Editing a built-in status renames its label.',
@@ -70,6 +75,7 @@
         },
         {
             key: 'amrCategory',
+            group: 'AMR Requirements',
             label: 'AMR Category/Swimlanes',
             usedOn: 'AMR Requirements',
             note: 'Built-in Category/Swimlanes load their AMR catalog. Newly added ones start with no requirements. This list is separate from the Swimlanes field on the DFA form.',
@@ -85,6 +91,7 @@
         },
         {
             key: 'facilityImpact',
+            group: 'Facility Analysis',
             label: 'Facility Impact?',
             usedOn: 'AMR Facility Analysis',
             note: 'Only Yes opens the facility details form. Other choices are saved and shown in the report as selections without facility details.',
@@ -94,6 +101,7 @@
         },
         {
             key: 'facilityStatus',
+            group: 'Facility Analysis',
             label: 'Facility AMR Status',
             usedOn: 'AMR Facility Analysis (HOSUR, AURIC)',
             keepValue: true,
@@ -105,12 +113,14 @@
         },
         {
             key: 'impactCategory',
+            group: 'Facility Analysis',
             label: 'Impact Category',
             usedOn: 'AMR Facility Analysis (HOSUR, AURIC)',
             defaults: plain(['Gauges and Fixture', 'Tools', 'Machines'])
         },
         {
             key: 'alignmentFT',
+            group: 'Facility Analysis',
             label: 'Alignment with F and T',
             usedOn: 'AMR Facility Analysis (HOSUR, AURIC)',
             defaults: plain(['Pending', 'Done'])
@@ -168,7 +178,7 @@
     }
 
     function saveOptions(key, list) {
-        if (!isAdmin()) throw new Error('Admin access required');
+        requireAdmin();
         const stored = loadAllOptions();
         stored[key] = list.map((o) => ({ value: String(o.value), label: String(o.label || o.value) }));
         writeJSON(OPTIONS_KEY, stored);
@@ -222,7 +232,9 @@
     /* ---------------- Admin access ---------------- */
 
     const ADMIN_KEY = 'dfaAdminPasscode';
-    const ADMIN_SESSION = 'dfaAdminSession';
+    // Unlock state lives only in this page's memory, so every visit asks again.
+    let adminSession = null;
+    try { sessionStorage.removeItem('dfaAdminSession'); } catch (e) { /* storage unavailable */ }
 
     function sha256K() {
         const K = [];
@@ -268,13 +280,13 @@
         return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
     }
 
-    async function hashPasscode(passcode, record) {
+    async function hashPassword(password, record) {
         if (record.algo === 'PBKDF2-SHA256') {
             if (!global.crypto || !crypto.subtle) {
-                throw new Error('This admin passcode must be checked on localhost or https.');
+                throw new Error('This admin password must be checked on localhost or https.');
             }
             const enc = new TextEncoder();
-            const base = await crypto.subtle.importKey('raw', enc.encode(passcode), 'PBKDF2', false, ['deriveBits']);
+            const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
             const bits = await crypto.subtle.deriveBits(
                 { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(record.salt), iterations: record.iterations },
                 base, 256
@@ -283,58 +295,94 @@
         }
         const consts = sha256K();
         const enc = new TextEncoder();
-        let out = digest(enc.encode(record.salt + ':' + passcode), consts);
+        let out = digest(enc.encode(record.salt + ':' + password), consts);
         for (let i = 1; i < record.iterations; i++) out = digest(enc.encode(out + record.salt), consts);
         return out;
     }
 
-    function hasAdminPasscode() {
+    function hasAdminPassword() {
         const rec = readJSON(ADMIN_KEY, null);
         return !!(rec && rec.hash);
     }
 
-    async function setAdminPasscode(passcode) {
-        if (hasAdminPasscode() && !isAdmin()) throw new Error('Admin access required');
+    async function storeAdminPassword(password) {
         const saltBytes = new Uint8Array(16);
         crypto.getRandomValues(saltBytes);
         const secure = !!(global.crypto && crypto.subtle);
         const record = {
             algo: secure ? 'PBKDF2-SHA256' : 'SHA256-iter',
             iterations: secure ? 150000 : 20000,
-            salt: Array.from(saltBytes).map((b) => b.toString(16).padStart(2, '0')).join('')
+            salt: Array.from(saltBytes).map((b) => b.toString(16).padStart(2, '0')).join(''),
+            updatedAt: new Date().toISOString()
         };
-        record.hash = await hashPasscode(passcode, record);
+        record.hash = await hashPassword(password, record);
         writeJSON(ADMIN_KEY, record);
-        startAdminSession(record);
+        adminSession = record.salt;
     }
 
-    async function unlockAdmin(passcode) {
+    async function setAdminPassword(password) {
+        if (hasAdminPassword()) throw new Error('An admin password is already set.');
+        await storeAdminPassword(password);
+    }
+
+    async function matchesAdminPassword(password) {
         const record = readJSON(ADMIN_KEY, null);
-        if (!record || !record.hash) return false;
-        const hash = await hashPasscode(passcode, record);
-        if (hash !== record.hash) return false;
-        startAdminSession(record);
+        if (!record || !record.hash) return null;
+        const hash = await hashPassword(password, record);
+        return hash === record.hash ? record : null;
+    }
+
+    async function changeAdminPassword(current, next) {
+        requireAdmin();
+        if (!(await matchesAdminPassword(current))) return false;
+        requireAdmin();
+        await storeAdminPassword(next);
         return true;
     }
 
-    function startAdminSession(record) {
-        sessionStorage.setItem(ADMIN_SESSION, record.salt);
+    function adminPasswordUpdatedAt() {
+        const rec = readJSON(ADMIN_KEY, null);
+        return (rec && rec.updatedAt) || '';
+    }
+
+    async function unlockAdmin(password) {
+        const record = await matchesAdminPassword(password);
+        if (!record) return false;
+        adminSession = record.salt;
+        return true;
     }
 
     function isAdmin() {
+        if (!adminSession) return false;
         const record = readJSON(ADMIN_KEY, null);
-        return !!(record && record.hash && sessionStorage.getItem(ADMIN_SESSION) === record.salt);
+        return !!(record && record.hash && adminSession === record.salt);
+    }
+
+    function requireAdmin() {
+        if (!isAdmin()) throw new Error('Admin access required');
     }
 
     function lockAdmin() {
-        sessionStorage.removeItem(ADMIN_SESSION);
+        adminSession = null;
     }
 
     function deleteAllDFAs() {
-        if (!isAdmin()) throw new Error('Admin access required');
+        requireAdmin();
         localStorage.removeItem('allDFAData');
         localStorage.removeItem('dfaList');
         localStorage.removeItem('currentDFA');
+    }
+
+    function deleteDFAs(ids) {
+        requireAdmin();
+        const drop = new Set(ids);
+        const all = getAllDFAs();
+        drop.forEach((id) => { delete all[id]; });
+        writeJSON('allDFAData', all);
+        const list = readJSON('dfaList', []);
+        if (Array.isArray(list)) writeJSON('dfaList', list.filter((item) => !(item && drop.has(item.dfaId))));
+        const current = readJSON('currentDFA', null);
+        if (current && drop.has(current.dfaId)) localStorage.removeItem('currentDFA');
     }
 
     /* ---------------- DFA IDs and revisions ---------------- */
@@ -546,13 +594,152 @@
         return JSON.stringify(data, (key, value) => (key === 'platformId' ? undefined : value), 2);
     }
 
+    /* ---------------- Backup ---------------- */
+
+    const BACKUP_FORMAT = 'dfa-webapp-backup';
+    const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+    function createBackup() {
+        requireAdmin();
+        const dropdownOptions = {};
+        DROPDOWNS.forEach((def) => { dropdownOptions[def.key] = getOptions(def.key); });
+        return exportJson({
+            format: BACKUP_FORMAT,
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            dfas: getAllDFAs(),
+            dropdownOptions
+        });
+    }
+
+    function checkRecord(id, d) {
+        const fail = (why) => { throw new Error(`DFA "${id}" ${why}.`); };
+        if (!isObj(d)) fail('is not a valid record');
+        if (typeof d.dfaId !== 'string' || d.dfaId !== id) fail('has a missing or mismatched ID');
+        if (!id || id.length > 120 || /['"<>&\\\s]/.test(id) || id === '__proto__') fail('has an invalid ID');
+        if (!isObj(d.metadata)) fail('has no metadata');
+        if (d.metadata.completedSteps == null) d.metadata.completedSteps = [];
+        if (!Array.isArray(d.metadata.completedSteps)) fail('has invalid progress data');
+        ['selection', 'revup', 'newdfa', 'pfd', 'amr', 'report'].forEach((k) => {
+            if (d[k] != null && !isObj(d[k])) fail(`has invalid ${k} data`);
+        });
+        const listOf = (v, what) => {
+            if (v == null) return [];
+            if (!Array.isArray(v) || !v.every(isObj)) fail(`has invalid ${what}`);
+            return v;
+        };
+        listOf(d.facilityAnalysis, 'facility analysis data');
+        listOf(d.facilityImpactChoices, 'facility impact choices');
+        if (d.pfd) listOf(d.pfd.processSteps, 'PFD steps');
+        if (d.amr) listOf(d.amr.steps, 'AMR steps').forEach((s) => {
+            listOf(s.categorySections, 'AMR Category/Swimlanes sections');
+            if (s.amrStatuses != null && !isObj(s.amrStatuses)) fail('has invalid AMR statuses');
+            if (s.allSelectedAMRs != null && !Array.isArray(s.allSelectedAMRs)) fail('has invalid AMR selections');
+        });
+    }
+
+    function checkOptions(source) {
+        if (!isObj(source)) throw new Error('The dropdown options in this file are invalid.');
+        const out = {};
+        DROPDOWNS.forEach((def) => {
+            const list = source[def.key];
+            if (list == null) return;
+            const fail = (why) => { throw new Error(`The ${def.label} list ${why}.`); };
+            if (!Array.isArray(list) || !list.length) fail('is empty or invalid');
+            const seen = new Set();
+            out[def.key] = list.map((o) => {
+                if (!isObj(o) || typeof o.value !== 'string' || !o.value.trim()) fail('has an invalid option');
+                const label = o.label == null || o.label === '' ? o.value : o.label;
+                if (typeof label !== 'string') fail('has an invalid option label');
+                const k = o.value.toLowerCase();
+                if (seen.has(k)) fail(`contains "${o.value}" more than once`);
+                seen.add(k);
+                return { value: o.value, label };
+            });
+            (def.locked || []).forEach((v) => {
+                if (!out[def.key].some((o) => o.value === v)) fail(`is missing the required option "${v}"`);
+            });
+            if (def.pinnedFirst) {
+                const i = out[def.key].findIndex((o) => o.value === def.pinnedFirst);
+                if (i > 0) out[def.key].unshift(out[def.key].splice(i, 1)[0]);
+            }
+        });
+        return out;
+    }
+
+    // Accepts an Admin backup, an All DFAs export, or a single report export.
+    function parseBackup(text) {
+        let data;
+        try { data = JSON.parse(text); } catch (e) { throw new Error('This file is not valid JSON.'); }
+        if (!isObj(data)) throw new Error('This file does not contain DFA data.');
+        let dfas;
+        let dropdownOptions = null;
+        let kind;
+        if (data.format === BACKUP_FORMAT) {
+            if (data.version !== 1) throw new Error('This backup version is not supported.');
+            dfas = data.dfas;
+            dropdownOptions = checkOptions(data.dropdownOptions);
+            kind = 'backup';
+        } else if (typeof data.dfaId === 'string') {
+            dfas = { [data.dfaId]: data };
+            kind = 'single';
+        } else {
+            dfas = data;
+            kind = 'records';
+        }
+        if (!isObj(dfas)) throw new Error('This file does not contain DFA records.');
+        const entries = Object.entries(dfas);
+        if (!entries.length && kind !== 'backup') throw new Error('This file contains no DFA records.');
+        const clean = {};
+        entries.forEach(([id, d]) => { checkRecord(id, d); clean[id] = d; });
+        return { kind, dfas: clean, dropdownOptions, exportedAt: kind === 'backup' ? data.exportedAt : '' };
+    }
+
+    function importBackup(parsed, mode) {
+        requireAdmin();
+        const keys = ['allDFAData', 'dfaList', 'currentDFA', OPTIONS_KEY];
+        const before = keys.map((k) => localStorage.getItem(k));
+        try {
+            const all = mode === 'merge' ? Object.assign({}, getAllDFAs(), parsed.dfas) : Object.assign({}, parsed.dfas);
+            writeJSON('allDFAData', all);
+            writeJSON('dfaList', Object.values(all).map((d) => ({
+                dfaId: d.dfaId,
+                applicationType: d.metadata && d.metadata.applicationType,
+                createdAt: d.metadata && d.metadata.createdAt,
+                status: d.metadata && d.metadata.status
+            })));
+            const current = readJSON('currentDFA', null);
+            if (current && parsed.dfas[current.dfaId]) writeJSON('currentDFA', parsed.dfas[current.dfaId]);
+            else if (current && mode !== 'merge') localStorage.removeItem('currentDFA');
+            if (parsed.dropdownOptions) {
+                const stored = loadAllOptions();
+                Object.entries(parsed.dropdownOptions).forEach(([key, list]) => {
+                    if (mode !== 'merge') { stored[key] = list; return; }
+                    const merged = stored[key].slice();
+                    list.forEach((o) => {
+                        const taken = merged.some((m) => m.value.toLowerCase() === o.value.toLowerCase() || String(m.label).toLowerCase() === o.label.toLowerCase());
+                        if (!taken) merged.push(o);
+                    });
+                    stored[key] = merged;
+                });
+                writeJSON(OPTIONS_KEY, stored);
+            }
+            migrateLegacyIds();
+        } catch (e) {
+            keys.forEach((k) => localStorage.removeItem(k));
+            keys.forEach((k, i) => { if (before[i] != null) localStorage.setItem(k, before[i]); });
+            throw new Error('Could not save the imported data. The browser storage may be full.');
+        }
+    }
+
     migrateLegacyIds();
     loadAllOptions();
 
     global.DFA = {
         readJSON, writeJSON, escapeHtml,
         DROPDOWNS, getDropdown, getOptions, saveOptions, optionLabel, displayValue, optionsWithSaved, optionsHtml, fillSelect,
-        hasAdminPasscode, setAdminPasscode, unlockAdmin, isAdmin, lockAdmin, deleteAllDFAs,
+        hasAdminPassword, setAdminPassword, changeAdminPassword, adminPasswordUpdatedAt, unlockAdmin, isAdmin, lockAdmin,
+        deleteAllDFAs, deleteDFAs, createBackup, parseBackup, importBackup,
         getAllDFAs, parseId, baseOf, revOf, versionNumberOf, makeId, newBase,
         revisionsOf, latestOf, latestRevisions, isSuperseded, blockSupersededEdit,
         TC_MESSAGE, isValidTc,

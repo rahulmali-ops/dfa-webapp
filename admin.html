@@ -3,26 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css?v=fb9d993d">
     <title>Admin - DFA</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { padding: 24px; color: var(--ink); }
-        .container { max-width: 1100px; margin: 0 auto; }
+        .container { max-width: 1240px; margin: 0 auto; }
         .card {
             background: var(--surface);
             border: 1px solid var(--line);
             border-radius: var(--radius);
             box-shadow: var(--shadow-sm);
             padding: 22px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            min-width: 0;
         }
-        .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .top h1 { font-size: 1.7rem; color: var(--brand-deep); }
-        .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        h2 { font-size: 1.2rem; color: var(--brand-deep); margin-bottom: 6px; }
+        .top {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            background: var(--primary-gradient); color: #fff; border: none; border-radius: var(--radius-lg);
+            padding: 22px 26px; box-shadow: var(--shadow-md);
+        }
+        .top h1 { font-size: 1.6rem; }
+        .top p { opacity: 0.85; font-size: 0.92rem; margin-top: 4px; }
+        .top .btn { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.4); color: #fff; }
+        .top .btn:hover { background: rgba(255,255,255,0.22); }
+        .top #lockBtn { background: #fff; color: var(--brand-deep); border-color: #fff; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        h2 { font-size: 1.25rem; color: var(--brand-deep); margin-bottom: 6px; }
         h3 { font-size: 1.05rem; color: var(--ink); }
-        .muted { color: var(--ink-muted); font-size: 0.9rem; line-height: 1.45; }
+        .muted { color: var(--ink-muted); font-size: 0.9rem; line-height: 1.5; }
         .btn {
             border: 1px solid var(--line-strong);
             background: var(--surface);
@@ -34,102 +43,340 @@
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
         }
-        .btn:hover { border-color: var(--brand-mid); }
+        .btn:hover:not(:disabled) { border-color: var(--brand-mid); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .btn.primary { background: var(--brand-mid); border-color: var(--brand-mid); color: #fff; }
+        .btn.primary:hover:not(:disabled) { background: var(--brand); }
         .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+        .btn.outline-danger { color: var(--danger); border-color: #F3B4B4; }
+        .btn.outline-danger:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); }
         .btn.small { padding: 4px 9px; font-size: 0.8rem; }
-        input[type="text"], input[type="password"] {
+        .btn.icon { width: 26px; padding: 4px 0; }
+        input[type="text"], input[type="password"], input[type="search"], select {
             border: 1px solid var(--line-strong);
             border-radius: var(--radius-sm);
             padding: 9px 11px;
             font: inherit;
+            font-size: 0.92rem;
             min-width: 0;
+            background: #fff;
+            color: var(--ink);
         }
-        input:focus { outline: 2px solid var(--brand-bright); outline-offset: 1px; }
-        .gate { max-width: 460px; margin: 40px auto; }
-        .gate label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.9rem; }
-        .gate input { width: 100%; }
-        .gate .btn { margin-top: 16px; }
+        input:focus, select:focus { outline: 2px solid var(--brand-bright); outline-offset: 1px; }
+        .field label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.9rem; }
+        .field input { width: 100%; }
+        .gate { max-width: 460px; margin: 40px auto; padding: 28px; }
+        .gate-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--brand-soft); display: grid; place-items: center; font-size: 1.4rem; margin-bottom: 14px; }
+        .gate .btn { margin-top: 8px; width: 100%; padding: 11px; }
         .error { color: var(--danger); font-size: 0.9rem; margin-top: 10px; min-height: 1em; }
-        .grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin: 18px 0 20px; }
-        .grid .card { margin: 0; }
-        .opts { list-style: none; margin: 12px 0; }
-        .opts li {
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            padding: 7px 0; border-bottom: 1px solid var(--paper);
+
+        .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+        .nav { position: sticky; top: 20px; padding: 10px; display: flex; flex-direction: column; gap: 4px; margin: 0; }
+        .nav button {
+            display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+            border: none; background: transparent; color: var(--ink); font: inherit; font-size: 0.93rem; font-weight: 600;
+            padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer;
         }
-        .opts .name { overflow-wrap: anywhere; font-size: 0.95rem; }
-        .opts .actions { flex-wrap: nowrap; flex-shrink: 0; }
+        .nav button:hover { background: var(--paper); }
+        .nav button[aria-current="page"] { background: var(--brand-soft); color: var(--brand-deep); box-shadow: inset 3px 0 0 var(--brand-mid); }
+        .nav .nav-danger { color: var(--danger); margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+        .nav .nav-danger[aria-current="page"] { background: var(--danger-soft); color: var(--danger); box-shadow: inset 3px 0 0 var(--danger); }
+        .nav .ico { width: 20px; text-align: center; }
+        .section-head { margin-bottom: 16px; }
+        .section-head h2 { font-size: 1.4rem; }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .stat { margin: 0; padding: 18px; border-top: 4px solid var(--brand-mid); }
+        .stat .value { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; color: var(--brand-deep); line-height: 1.1; }
+        .stat .label { font-weight: 600; margin-top: 6px; font-size: 0.92rem; }
+        .stat .sub { color: var(--ink-muted); font-size: 0.8rem; margin-top: 2px; }
+        .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+        .two .card { margin: 0 0 18px; }
+        .rows { list-style: none; margin-top: 10px; }
+        .rows li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--paper); font-size: 0.9rem; }
+        .rows li:last-child { border-bottom: none; }
+        .rows .grow { min-width: 0; overflow-wrap: anywhere; }
+        .meter { height: 8px; background: var(--paper); border-radius: 8px; overflow: hidden; margin: 12px 0 8px; }
+        .meter span { display: block; height: 100%; background: var(--brand-bright); }
+        .link { border: none; background: none; color: var(--brand-mid); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+        .link:hover { text-decoration: underline; }
+
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+        .toolbar input[type="search"] { flex: 1 1 240px; }
+        .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .chip { border: 1px solid var(--line-strong); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .chip[aria-pressed="true"] { background: var(--brand-mid); border-color: var(--brand-mid); color: #fff; }
+        .group-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); margin: 6px 0 10px; font-weight: 700; }
+        .grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-bottom: 22px; }
+        .grid .card { margin: 0; padding: 18px; }
+        .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .count { background: var(--brand-soft); color: var(--brand-deep); border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+        .opts { list-style: none; margin: 12px 0; max-height: 340px; overflow-y: auto; }
+        .opts li { display: flex; align-items: center; gap: 6px; padding: 6px 2px; border-bottom: 1px solid var(--paper); }
+        .opts li.match { background: var(--warning-soft); }
+        .opts .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.93rem; }
+        .opts .actions { flex-wrap: nowrap; flex-shrink: 0; gap: 4px; }
         .opts .edit { flex: 1; padding: 5px 8px; }
         .add { display: flex; gap: 8px; }
         .add input { flex: 1; }
         .tag { font-size: 0.75rem; color: var(--ink-faint); }
-        .danger-zone { border-color: #F3B4B4; }
+        .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+        .record { padding: 0; overflow: hidden; margin-bottom: 14px; }
+        .record-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; background: var(--brand-soft); }
+        .record-head h3 { font-size: 1rem; overflow-wrap: anywhere; }
+        .rev { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line); }
+        .rev-id { font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
+        .rev-meta { font-size: 0.85rem; color: var(--ink-muted); overflow-wrap: anywhere; line-height: 1.5; }
+        .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-left: 4px; background: var(--paper); color: var(--ink-muted); vertical-align: middle; }
+        .badge.ok { background: var(--success-soft); color: var(--success); }
+        .badge.warn { background: var(--warning-soft); color: var(--warning); }
+        .badge.brand { background: var(--brand-soft); color: var(--brand-deep); }
+        .empty { text-align: center; padding: 36px 18px; color: var(--ink-muted); }
+
+        .drop { display: block; border: 2px dashed var(--line-strong); border-radius: var(--radius); padding: 22px; text-align: center; margin-top: 14px; cursor: pointer; }
+        .drop:hover, .drop.over { border-color: var(--brand-mid); background: var(--brand-soft); }
+        .drop input { display: block; margin: 10px auto 0; max-width: 100%; font: inherit; font-size: 0.85rem; }
+        .review { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #FAFBFC; }
+        .review label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+        .review input { margin-top: 3px; }
+        .review .actions { margin-top: 14px; }
+        .narrow { max-width: 480px; }
+        .danger-zone { border: 1px solid #F3B4B4; border-left: 5px solid var(--danger); background: #FFFBFB; }
+        .danger-zone h2, .danger-zone h3 { color: var(--danger); }
+        .danger-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 0; border-top: 1px solid #F6D5D5; }
+        .danger-row:first-child { border-top: none; padding-top: 0; }
+        .danger-row:last-child { padding-bottom: 0; }
+        .danger-row > div { flex: 1 1 300px; }
         [hidden] { display: none !important; }
         .toast {
-            position: fixed; top: 20px; right: 20px; z-index: 50;
-            background: var(--brand-mid); color: #fff; padding: 12px 18px; border-radius: var(--radius-sm);
+            position: fixed; top: 20px; right: 20px; z-index: 50; max-width: calc(100vw - 40px);
+            background: var(--brand-mid); color: #fff; padding: 12px 18px; border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
         }
         .toast.bad { background: var(--danger); }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; gap: 14px; }
+            .nav { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .nav button { justify-content: center; text-align: center; padding: 9px 6px; font-size: 0.85rem; gap: 6px; }
+            .nav button[aria-current="page"], .nav .nav-danger[aria-current="page"] { box-shadow: none; }
+            .nav .nav-danger { margin-top: 0; border-top: none; border-radius: var(--radius-sm); }
+            .rev { grid-template-columns: 1fr; gap: 6px; }
+        }
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            .card { padding: 16px; }
+            .top { padding: 18px; }
+            .top h1 { font-size: 1.35rem; }
+            .gate { margin: 20px auto; padding: 20px; }
+            .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .nav button { justify-content: flex-start; }
+            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .stat { padding: 14px; }
+            .stat .value { font-size: 1.5rem; }
+            .two { grid-template-columns: 1fr; gap: 0; }
+            .opts li { flex-wrap: wrap; }
+            .opts .name { flex-basis: 100%; }
+            .opts .actions { margin-left: auto; }
+            .opts .edit { flex-basis: 100%; }
+            .record-head, .rev { padding: 12px; }
+            .grid .card { padding: 14px; }
+            .toolbar select { flex: 1 1 100%; }
+        }
     </style>
-    <script src="dfa-shared.js"></script>
+    <script src="dfa-shared.js?v=9c5e6f82"></script>
 </head>
 <body>
     <div class="container">
-        <div class="card top">
+        <header class="card top">
             <div>
-                <h1>Admin</h1>
-                <p class="muted">Manage dropdown options and administrative actions</p>
+                <h1>Admin Dashboard</h1>
+                <p>Manage DFA records, dropdown options, backups and access</p>
             </div>
             <div class="actions">
                 <a class="btn" href="index.html">🏠 Home</a>
                 <a class="btn" href="all-dfas.html">📋 All DFAs</a>
                 <button class="btn" id="lockBtn" type="button" hidden>🔒 Lock / Sign out</button>
             </div>
-        </div>
+        </header>
 
         <form class="card gate" id="gateForm" autocomplete="off">
+            <div class="gate-icon" aria-hidden="true">🔐</div>
             <h2 id="gateTitle">Admin sign in</h2>
             <p class="muted" id="gateHelp"></p>
-            <label for="passcode">Passcode</label>
-            <input type="password" id="passcode" autocomplete="off" required>
-            <div id="confirmGroup" hidden>
-                <label for="passcodeConfirm">Confirm passcode</label>
-                <input type="password" id="passcodeConfirm" autocomplete="off">
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" autocomplete="off" required>
+            </div>
+            <div class="field" id="confirmGroup" hidden>
+                <label for="passwordConfirm">Confirm password</label>
+                <input type="password" id="passwordConfirm" autocomplete="off">
             </div>
             <div class="error" id="gateError" role="alert"></div>
             <button class="btn primary" type="submit" id="gateSubmit">Unlock</button>
         </form>
 
-        <div id="adminPanel" hidden>
-            <div class="card">
-                <h2>Dropdown options</h2>
-                <p class="muted">Users can only choose from these options. Edits and removals apply to new selections; values already saved on a DFA stay visible on that DFA.</p>
-            </div>
-            <div class="grid" id="dropdownGrid"></div>
+        <div id="adminPanel" class="layout" hidden>
+            <nav class="card nav" id="adminNav" aria-label="Admin sections">
+                <button type="button" data-nav="overview"><span class="ico" aria-hidden="true">📊</span>Overview</button>
+                <button type="button" data-nav="dropdowns"><span class="ico" aria-hidden="true">🗂️</span>Dropdowns</button>
+                <button type="button" data-nav="records"><span class="ico" aria-hidden="true">📋</span>DFA Records</button>
+                <button type="button" data-nav="backup"><span class="ico" aria-hidden="true">💾</span>Backup</button>
+                <button type="button" data-nav="settings"><span class="ico" aria-hidden="true">🔑</span>Settings</button>
+                <button type="button" data-nav="danger" class="nav-danger"><span class="ico" aria-hidden="true">⚠️</span>Danger Zone</button>
+            </nav>
 
-            <div class="card">
-                <h2>Change passcode</h2>
-                <form class="add" id="changeForm" style="max-width:460px;margin-top:12px;" autocomplete="off">
-                    <input type="password" id="newPasscode" placeholder="New passcode" aria-label="New passcode" autocomplete="off">
-                    <button class="btn primary" type="submit">Update</button>
-                </form>
-            </div>
+            <main>
+                <section data-section="overview">
+                    <div class="section-head">
+                        <h2>Overview</h2>
+                        <p class="muted">A summary of the DFA data saved in this browser.</p>
+                    </div>
+                    <div class="stats" id="stats"></div>
+                    <div class="two">
+                        <div class="card">
+                            <div class="card-head"><h3>Recently updated</h3><button class="link" type="button" data-go="records">View all</button></div>
+                            <ul class="rows" id="recentList"></ul>
+                        </div>
+                        <div class="card">
+                            <div class="card-head"><h3>Dropdown lists</h3><button class="link" type="button" data-go="dropdowns">Manage</button></div>
+                            <ul class="rows" id="listSummary"></ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Browser storage</h3>
+                        <div class="meter"><span id="storageBar"></span></div>
+                        <p class="muted" id="storageInfo"></p>
+                        <div class="actions" style="margin-top:12px;">
+                            <button class="btn" type="button" data-go="backup">💾 Back up data</button>
+                            <button class="btn" type="button" data-go="settings">🔑 Change password</button>
+                        </div>
+                    </div>
+                </section>
 
-            <div class="card danger-zone">
-                <h2>Delete all DFAs</h2>
-                <p class="muted" id="deleteInfo" style="margin-bottom:12px;"></p>
-                <button class="btn danger" type="button" id="deleteAllBtn">🗑️ Delete All</button>
-            </div>
+                <section data-section="dropdowns" hidden>
+                    <div class="card">
+                        <h2>Dropdown options</h2>
+                        <p class="muted">Users can only choose from these options, shown in the order below. Edits and removals apply to new selections; values already saved on a DFA stay visible on that DFA.</p>
+                        <div class="toolbar">
+                            <input type="search" id="dropdownSearch" placeholder="Search lists or options" aria-label="Search dropdown lists or options">
+                        </div>
+                        <div class="chips" id="groupChips" role="group" aria-label="Filter dropdown lists by area"></div>
+                    </div>
+                    <div id="dropdownGrid"></div>
+                </section>
+
+                <section data-section="records" hidden>
+                    <div class="card">
+                        <h2>DFA records</h2>
+                        <p class="muted">Every saved DFA and its revisions. Deleting the latest revision makes the one before it the latest.</p>
+                        <div class="toolbar">
+                            <input type="search" id="recordSearch" placeholder="Search by ID, owner, TC Number, part name or platform" aria-label="Search DFA records">
+                            <select id="recordStatus" aria-label="Filter by status">
+                                <option value="">All statuses</option>
+                                <option value="completed">Completed</option>
+                                <option value="in-progress">In progress</option>
+                            </select>
+                            <button class="btn" type="button" id="exportRecordsBtn">📄 Export shown</button>
+                        </div>
+                        <p class="muted" id="recordCount" style="margin-top:10px;"></p>
+                    </div>
+                    <div id="recordList"></div>
+                </section>
+
+                <section data-section="backup" hidden>
+                    <div class="section-head">
+                        <h2>Backup and restore</h2>
+                        <p class="muted">DFA data lives only in this browser. Keep a backup to move it or recover it later.</p>
+                    </div>
+                    <div class="two">
+                        <div class="card">
+                            <h3>Export backup</h3>
+                            <p class="muted" id="backupInfo" style="margin:6px 0 14px;"></p>
+                            <button class="btn primary" type="button" id="exportBackupBtn">⬇️ Download backup</button>
+                        </div>
+                        <div class="card">
+                            <h3>Import data</h3>
+                            <p class="muted" style="margin-top:6px;">Accepts an Admin backup, an All DFAs export, or a single report JSON export. The file is checked before anything changes.</p>
+                            <label class="drop" id="importDrop" for="importFile">
+                                <strong>Choose or drop a JSON file</strong>
+                                <input type="file" id="importFile" accept=".json,application/json">
+                            </label>
+                            <div class="error" id="importError" role="alert"></div>
+                            <div class="review" id="importReview" hidden>
+                                <h3 id="importTitle"></h3>
+                                <p class="muted" id="importSummary" style="margin-top:4px;"></p>
+                                <label><input type="radio" name="importMode" value="merge" id="modeMerge"><span id="mergeText"></span></label>
+                                <label><input type="radio" name="importMode" value="replace" id="modeReplace"><span id="replaceText"></span></label>
+                                <div class="actions">
+                                    <button class="btn primary" type="button" id="importConfirm">Import</button>
+                                    <button class="btn" type="button" id="importCancel">Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section data-section="settings" hidden>
+                    <div class="section-head">
+                        <h2>Settings</h2>
+                        <p class="muted">Admin asks for this password every time the page is opened or reloaded.</p>
+                    </div>
+                    <div class="card">
+                        <h3>Change password</h3>
+                        <p class="muted" id="passwordInfo" style="margin-top:4px;"></p>
+                        <form class="narrow" id="changeForm" autocomplete="off">
+                            <div class="field"><label for="currentPassword">Current password</label><input type="password" id="currentPassword" autocomplete="off" required></div>
+                            <div class="field"><label for="newPassword">New password</label><input type="password" id="newPassword" autocomplete="off" required></div>
+                            <div class="field"><label for="newPasswordConfirm">Confirm new password</label><input type="password" id="newPasswordConfirm" autocomplete="off" required></div>
+                            <div class="error" id="changeError" role="alert"></div>
+                            <button class="btn primary" type="submit" id="changeSubmit" style="margin-top:8px;">Update password</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section data-section="danger" hidden>
+                    <div class="section-head">
+                        <h2 style="color:var(--danger);">Danger zone</h2>
+                        <p class="muted">These actions cannot be undone. Download a backup first if you may need this data.</p>
+                    </div>
+                    <div class="card danger-zone">
+                        <div class="danger-row">
+                            <div>
+                                <h3>Delete all DFAs</h3>
+                                <p class="muted" id="deleteInfo" style="margin-top:4px;"></p>
+                            </div>
+                            <button class="btn danger" type="button" id="deleteAllBtn">🗑️ Delete All</button>
+                        </div>
+                        <div class="danger-row">
+                            <div>
+                                <h3>Restore all dropdown defaults</h3>
+                                <p class="muted" style="margin-top:4px;">Puts every dropdown list back to its built-in options. Saved DFAs keep their values.</p>
+                            </div>
+                            <button class="btn outline-danger" type="button" id="resetAllBtn">Restore all defaults</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
     </div>
     <div class="toast" id="toast" hidden role="status"></div>
 
     <script>
         const $ = (id) => document.getElementById(id);
+        const esc = DFA.escapeHtml;
+        const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
         let toastTimer = null;
+        let section = 'overview';
+        let groupFilter = '';
+        let onlyList = '';
+        let pendingImport = null;
 
         function toast(message, bad) {
             const t = $('toast');
@@ -137,8 +384,30 @@
             t.className = 'toast' + (bad ? ' bad' : '');
             t.hidden = false;
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+            toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
         }
+
+        function button(text, cls, onClick) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = cls;
+            b.textContent = text;
+            if (onClick) b.onclick = onClick;
+            return b;
+        }
+
+        function requireAdmin() {
+            if (DFA.isAdmin()) return true;
+            render();
+            return false;
+        }
+
+        function attempt(fn) {
+            if (!requireAdmin()) return;
+            try { fn(); } catch (ex) { toast(ex.message || 'Something went wrong.', true); }
+        }
+
+        /* ---------- Access ---------- */
 
         function render() {
             const admin = DFA.isAdmin();
@@ -147,47 +416,55 @@
             $('gateForm').hidden = admin;
             $('gateError').textContent = '';
             if (admin) {
-                renderDropdowns();
-                renderDeleteInfo();
+                showSection(section);
                 return;
             }
-            $('dropdownGrid').innerHTML = '';
-            const setup = !DFA.hasAdminPasscode();
-            $('gateTitle').textContent = setup ? 'Set admin passcode' : 'Admin sign in';
+            ['dropdownGrid', 'recordList', 'stats', 'recentList', 'listSummary'].forEach((id) => { $(id).innerHTML = ''; });
+            $('changeForm').reset();
+            $('changeError').textContent = '';
+            onlyList = ''; groupFilter = '';
+            $('dropdownSearch').value = ''; $('recordSearch').value = ''; $('recordStatus').value = '';
+            resetImport();
+            const setup = !DFA.hasAdminPassword();
+            $('gateTitle').textContent = setup ? 'Set admin password' : 'Admin sign in';
             $('gateHelp').textContent = setup
-                ? 'Create the admin passcode for this browser (at least 4 characters).'
-                : 'Enter the admin passcode to continue.';
+                ? 'No admin password exists in this browser yet. Create one with at least 4 characters. You will use it every time you open Admin.'
+                : 'Enter the admin password to continue.';
             $('confirmGroup').hidden = !setup;
-            $('gateSubmit').textContent = setup ? 'Set passcode' : 'Unlock';
-            $('passcode').value = '';
-            $('passcodeConfirm').value = '';
-            $('passcode').focus();
+            $('gateSubmit').textContent = setup ? 'Set password' : 'Unlock';
+            $('password').value = '';
+            $('passwordConfirm').value = '';
+            $('password').focus();
         }
 
         $('gateForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const pass = $('passcode').value;
+            const pass = $('password').value;
             const err = $('gateError');
             err.textContent = '';
             $('gateSubmit').disabled = true;
             try {
-                if (!DFA.hasAdminPasscode()) {
-                    if (pass.length < 4) { err.textContent = 'Passcode must be at least 4 characters.'; return; }
-                    if (pass !== $('passcodeConfirm').value) { err.textContent = 'Passcodes do not match.'; return; }
-                    await DFA.setAdminPasscode(pass);
+                if (!DFA.hasAdminPassword()) {
+                    if (pass.length < 4) { err.textContent = 'Password must be at least 4 characters.'; return; }
+                    if (pass !== $('passwordConfirm').value) { err.textContent = 'Passwords do not match.'; return; }
+                    await DFA.setAdminPassword(pass);
+                    $('password').value = '';
+                    $('passwordConfirm').value = '';
+                    section = 'overview';
                     render();
-                    toast('Admin passcode set');
+                    toast('Admin password set');
                     return;
                 }
                 if (await DFA.unlockAdmin(pass)) {
-                    $('passcode').value = '';
+                    $('password').value = '';
+                    section = 'overview';
                     render();
                 } else {
-                    err.textContent = 'Incorrect passcode.';
-                    $('passcode').select();
+                    err.textContent = 'Incorrect password.';
+                    $('password').select();
                 }
             } catch (ex) {
-                err.textContent = ex.message || 'Could not verify passcode.';
+                err.textContent = ex.message || 'Could not verify password.';
             } finally {
                 $('gateSubmit').disabled = false;
             }
@@ -198,27 +475,150 @@
             render();
         });
 
-        $('changeForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!requireAdmin()) return;
-            const pass = $('newPasscode').value;
-            if (pass.length < 4) return toast('Passcode must be at least 4 characters.', true);
-            await DFA.setAdminPasscode(pass);
-            $('newPasscode').value = '';
-            toast('Passcode updated');
+        // Pages restored from the back/forward cache must ask again too.
+        window.addEventListener('pagehide', () => DFA.lockAdmin());
+        window.addEventListener('pageshow', (e) => { if (e.persisted) { DFA.lockAdmin(); render(); } });
+        window.addEventListener('storage', () => {
+            if ($('adminPanel').hidden) return;
+            if (!DFA.isAdmin()) render();
+            else if (section !== 'dropdowns' && section !== 'settings') showSection(section);
         });
 
-        function requireAdmin() {
-            if (DFA.isAdmin()) return true;
-            render();
-            return false;
+        /* ---------- Navigation ---------- */
+
+        const renderers = {
+            overview: renderOverview,
+            dropdowns: renderDropdowns,
+            records: renderRecords,
+            backup: renderBackup,
+            settings: renderSettings,
+            danger: renderDanger
+        };
+
+        function showSection(name) {
+            if (!requireAdmin()) return;
+            section = name;
+            document.querySelectorAll('[data-section]').forEach((s) => { s.hidden = s.dataset.section !== name; });
+            document.querySelectorAll('[data-nav]').forEach((b) => {
+                if (b.dataset.nav === name) b.setAttribute('aria-current', 'page');
+                else b.removeAttribute('aria-current');
+            });
+            renderers[name]();
         }
+
+        document.querySelectorAll('[data-nav], [data-go]').forEach((b) => {
+            b.addEventListener('click', () => {
+                showSection(b.dataset.nav || b.dataset.go);
+                window.scrollTo(0, 0);
+            });
+        });
+
+        /* ---------- Record helpers ---------- */
+
+        function records() {
+            return Object.entries(DFA.getAllDFAs())
+                .filter(([, d]) => d && typeof d === 'object')
+                .map(([key, d]) => ({ key, d, id: d.dfaId || key, meta: d.metadata || {}, src: sourceOf(d) }));
+        }
+
+        function sourceOf(d) {
+            if (d.revup && Object.keys(d.revup).length) return d.revup;
+            return d.newdfa || d.revup || {};
+        }
+
+        const timeOf = (r) => Date.parse(r.meta.lastUpdated || r.meta.createdAt || '') || 0;
+        const statusOf = (r) => r.meta.status || 'in-progress';
+        const typeOf = (r) => (r.meta.applicationType || (r.d.selection && r.d.selection.type) || 'dfa').toUpperCase();
+        const dateText = (t) => (t ? new Date(t).toLocaleString() : 'Unknown date');
+
+        function statusBadge(r) {
+            const s = statusOf(r);
+            return `<span class="badge ${s === 'completed' ? 'ok' : 'warn'}">${esc(s === 'completed' ? 'Completed' : s === 'in-progress' ? 'In progress' : s)}</span>`;
+        }
+
+        function openReport(key) {
+            attempt(() => {
+                const d = DFA.getAllDFAs()[key];
+                if (!d) return render();
+                localStorage.setItem('currentDFA', JSON.stringify(d));
+                window.location.href = 'report.html';
+            });
+        }
+
+        function download(name, text) {
+            const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        const stamp = () => new Date().toISOString().slice(0, 10);
+
+        /* ---------- Overview ---------- */
+
+        function renderOverview() {
+            const list = records();
+            const bases = new Set(list.map((r) => DFA.baseOf(r.d) || r.key));
+            const done = list.filter((r) => statusOf(r) === 'completed').length;
+            const options = DFA.DROPDOWNS.map((def) => ({ def, n: DFA.getOptions(def.key).length }));
+            const totalOptions = options.reduce((s, o) => s + o.n, 0);
+            const stats = [
+                ['dfas', bases.size, 'DFAs', 'Unique DFA IDs'],
+                ['revisions', list.length, 'Revisions', 'All saved versions'],
+                ['completed', done, 'Completed', `${list.length - done} in progress`],
+                ['lists', options.length, 'Dropdown lists', plural(totalOptions, 'option')]
+            ];
+            $('stats').innerHTML = stats.map(([k, v, l, s]) =>
+                `<div class="card stat" data-stat="${k}"><div class="value">${v}</div><div class="label">${l}</div><div class="sub">${esc(s)}</div></div>`).join('');
+
+            const recent = $('recentList');
+            recent.innerHTML = '';
+            list.slice().sort((a, b) => timeOf(b) - timeOf(a)).slice(0, 5).forEach((r) => {
+                const li = document.createElement('li');
+                li.innerHTML = `<div class="grow"><strong>${esc(r.id)}</strong>${statusBadge(r)}<div class="muted">${esc([r.src.tcDescription, r.src.platform, r.src.dfaOwner].filter(Boolean).join(' · ') || 'No details yet')}</div></div>`;
+                li.appendChild(button('Open', 'btn small', () => openReport(r.key)));
+                recent.appendChild(li);
+            });
+            if (!list.length) recent.innerHTML = '<li class="muted">No DFAs saved yet.</li>';
+
+            const summary = $('listSummary');
+            summary.innerHTML = '';
+            options.forEach(({ def, n }) => {
+                const li = document.createElement('li');
+                li.appendChild(button(def.label, 'link', () => {
+                    groupFilter = '';
+                    onlyList = def.key;
+                    $('dropdownSearch').value = def.label;
+                    showSection('dropdowns');
+                    window.scrollTo(0, 0);
+                }));
+                const c = document.createElement('span');
+                c.className = 'count';
+                c.textContent = n;
+                li.appendChild(c);
+                summary.appendChild(li);
+            });
+
+            let chars = 0;
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                chars += k.length + (localStorage.getItem(k) || '').length;
+            }
+            const limit = 5 * 1024 * 1024;
+            const pct = Math.min(100, (chars / limit) * 100);
+            $('storageBar').style.width = `${Math.max(pct, chars ? 1 : 0)}%`;
+            $('storageInfo').textContent = `About ${(chars / 1048576).toFixed(2)} MB of roughly 5 MB used (${pct > 0 && pct < 1 ? '<1' : pct.toFixed(0)}%). Process images take up most of this space.`;
+        }
+
+        /* ---------- Dropdowns ---------- */
 
         function clean(text) {
             return String(text || '').replace(/\s+/g, ' ').trim();
         }
 
-        function validateOption(def, list, text, ignoreIndex) {
+        function validateOption(list, text, ignoreIndex) {
             if (!text) return 'Enter an option name.';
             if (text.length > 60) return 'Option names can be at most 60 characters.';
             const lower = text.toLowerCase();
@@ -229,74 +629,137 @@
         }
 
         function commit(def, list, message) {
-            if (!requireAdmin()) return;
-            DFA.saveOptions(def.key, list);
-            renderDropdowns();
-            toast(message);
-        }
-
-        function renderDropdowns() {
-            const grid = $('dropdownGrid');
-            grid.innerHTML = '';
-            DFA.DROPDOWNS.forEach((def) => {
-                const list = DFA.getOptions(def.key);
-                const card = document.createElement('section');
-                card.className = 'card';
-                card.dataset.dropdown = def.key;
-                card.innerHTML = `<h3>${DFA.escapeHtml(def.label)}</h3>
-                    <p class="muted">Used on: ${DFA.escapeHtml(def.usedOn)}</p>
-                    ${def.note ? `<p class="muted" style="margin-top:4px;">${DFA.escapeHtml(def.note)}</p>` : ''}`;
-                const ul = document.createElement('ul');
-                ul.className = 'opts';
-                list.forEach((o, i) => {
-                    const locked = (def.locked || []).includes(o.value);
-                    const li = document.createElement('li');
-                    li.dataset.value = o.value;
-                    li.innerHTML = `<span class="name">${DFA.escapeHtml(o.label)}${locked ? ' <span class="tag">(required)</span>' : ''}</span><span class="actions"></span>`;
-                    const actions = li.querySelector('.actions');
-                    if (!locked || def.keepValue) {
-                        const edit = button('Edit', 'btn small');
-                        edit.onclick = () => startEdit(def, i, li);
-                        actions.appendChild(edit);
-                    }
-                    if (!locked) {
-                        const del = button('Remove', 'btn small');
-                        del.onclick = () => {
-                            if (list.length <= 1) return toast('Keep at least one option in this list.', true);
-                            if (!confirm(`Remove "${o.label}" from ${def.label}?`)) return;
-                            commit(def, list.filter((_, j) => j !== i), `Removed "${o.label}"`);
-                        };
-                        actions.appendChild(del);
-                    }
-                    ul.appendChild(li);
-                });
-                card.appendChild(ul);
-
-                const form = document.createElement('form');
-                form.className = 'add';
-                form.innerHTML = `<input type="text" maxlength="60" placeholder="New ${DFA.escapeHtml(def.label)} option" aria-label="New ${DFA.escapeHtml(def.label)} option">
-                    <button class="btn primary" type="submit">Add</button>`;
-                form.onsubmit = (e) => {
-                    e.preventDefault();
-                    const text = clean(form.querySelector('input').value);
-                    const problem = validateOption(def, list, text, -1);
-                    if (problem) return toast(problem, true);
-                    commit(def, list.concat([{ value: text, label: text }]), `Added "${text}"`);
-                    const again = grid.querySelector(`[data-dropdown="${def.key}"] form input`);
-                    if (again) again.focus();
-                };
-                card.appendChild(form);
-                grid.appendChild(card);
+            attempt(() => {
+                DFA.saveOptions(def.key, list);
+                renderDropdowns();
+                toast(message);
             });
         }
 
-        function button(text, cls) {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = cls;
-            b.textContent = text;
-            return b;
+        const isDefault = (def, list) => list.length === def.defaults.length &&
+            list.every((o, i) => o.value === def.defaults[i].value && o.label === def.defaults[i].label);
+
+        function renderChips() {
+            const groups = ['', ...new Set(DFA.DROPDOWNS.map((d) => d.group))];
+            const box = $('groupChips');
+            box.innerHTML = '';
+            groups.forEach((g) => {
+                const n = DFA.DROPDOWNS.filter((d) => !g || d.group === g).length;
+                const b = button(`${g || 'All lists'} (${n})`, 'chip', () => { groupFilter = g; if (onlyList) { onlyList = ''; $('dropdownSearch').value = ''; } renderDropdowns(); });
+                b.setAttribute('aria-pressed', String(groupFilter === g));
+                box.appendChild(b);
+            });
         }
+
+        function renderDropdowns() {
+            renderChips();
+            const root = $('dropdownGrid');
+            const scroll = {};
+            root.querySelectorAll('[data-dropdown]').forEach((c) => { scroll[c.dataset.dropdown] = c.querySelector('.opts').scrollTop; });
+            root.innerHTML = '';
+            const q = $('dropdownSearch').value.trim().toLowerCase();
+            const groups = new Map();
+            DFA.DROPDOWNS.forEach((def) => {
+                if (groupFilter && def.group !== groupFilter) return;
+                if (onlyList && def.key !== onlyList) return;
+                const list = DFA.getOptions(def.key);
+                const listHit = !q || def.label.toLowerCase().includes(q);
+                const optHit = (o) => !!q && (o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+                if (!listHit && !list.some(optHit)) return;
+                if (!groups.has(def.group)) {
+                    const h = document.createElement('div');
+                    h.className = 'group-title';
+                    h.textContent = def.group;
+                    const g = document.createElement('div');
+                    g.className = 'grid';
+                    root.append(h, g);
+                    groups.set(def.group, g);
+                }
+                const card = dropdownCard(def, list, listHit ? () => false : optHit);
+                groups.get(def.group).appendChild(card);
+                card.querySelector('.opts').scrollTop = scroll[def.key] || 0;
+            });
+            if (!groups.size) root.innerHTML = '<div class="card empty">No dropdown lists or options match your search.</div>';
+        }
+
+        function dropdownCard(def, list, optHit) {
+            const card = document.createElement('section');
+            card.className = 'card';
+            card.dataset.dropdown = def.key;
+            card.innerHTML = `<div class="card-head"><h3>${esc(def.label)}</h3><span class="count">${plural(list.length, 'option')}</span></div>
+                <p class="muted">Used on: ${esc(def.usedOn)}</p>
+                ${def.note ? `<p class="muted" style="margin-top:4px;">${esc(def.note)}</p>` : ''}`;
+            const ul = document.createElement('ul');
+            ul.className = 'opts';
+            const first = def.pinnedFirst && list[0] && list[0].value === def.pinnedFirst ? 1 : 0;
+            list.forEach((o, i) => {
+                const locked = (def.locked || []).includes(o.value);
+                const li = document.createElement('li');
+                li.dataset.value = o.value;
+                if (optHit(o)) li.className = 'match';
+                li.innerHTML = `<span class="name">${esc(o.label)}${locked ? ' <span class="tag">(required)</span>' : ''}</span><span class="actions"></span>`;
+                const actions = li.querySelector('.actions');
+                const move = (delta, glyph, word) => {
+                    const b = button(glyph, 'btn small icon move', () => {
+                        const next = list.slice();
+                        [next[i], next[i + delta]] = [next[i + delta], next[i]];
+                        commit(def, next, `Moved "${o.label}" ${word}`);
+                    });
+                    b.setAttribute('aria-label', `Move ${o.label} ${word}`);
+                    b.title = `Move ${word}`;
+                    b.disabled = i < first || i + delta < first || i + delta >= list.length;
+                    actions.appendChild(b);
+                };
+                move(-1, '↑', 'up');
+                move(1, '↓', 'down');
+                if (!locked || def.keepValue) actions.appendChild(button('Edit', 'btn small', () => startEdit(def, i, li)));
+                if (!locked) {
+                    actions.appendChild(button('Remove', 'btn small outline-danger', () => {
+                        if (list.length <= 1) return toast('Keep at least one option in this list.', true);
+                        if (!confirm(`Remove "${o.label}" from ${def.label}?`)) return;
+                        commit(def, list.filter((_, j) => j !== i), `Removed "${o.label}"`);
+                    }));
+                }
+                ul.appendChild(li);
+            });
+            card.appendChild(ul);
+
+            const form = document.createElement('form');
+            form.className = 'add';
+            form.innerHTML = `<input type="text" maxlength="60" placeholder="New ${esc(def.label)} option" aria-label="New ${esc(def.label)} option">
+                <button class="btn primary" type="submit">Add</button>`;
+            form.onsubmit = (e) => {
+                e.preventDefault();
+                const text = clean(form.querySelector('input').value);
+                const problem = validateOption(list, text, -1);
+                if (problem) return toast(problem, true);
+                commit(def, list.concat([{ value: text, label: text }]), `Added "${text}"`);
+                const again = $('dropdownGrid').querySelector(`[data-dropdown="${def.key}"]`);
+                if (again) {
+                    const opts = again.querySelector('.opts');
+                    opts.scrollTop = opts.scrollHeight;
+                    again.querySelector('form input').focus();
+                }
+            };
+            card.appendChild(form);
+
+            const foot = document.createElement('div');
+            foot.className = 'card-foot';
+            const same = isDefault(def, list);
+            const note = document.createElement('span');
+            note.className = 'tag';
+            note.textContent = same ? 'Using default options' : 'Customized';
+            const reset = button('Restore defaults', 'btn small restore', () => {
+                if (!confirm(`Restore the default ${def.label} options? Custom options in this list will be removed.`)) return;
+                commit(def, def.defaults, `${def.label} restored to defaults`);
+            });
+            reset.disabled = same;
+            foot.append(note, reset);
+            card.appendChild(foot);
+            return card;
+        }
+
+        $('dropdownSearch').addEventListener('input', () => { onlyList = ''; renderDropdowns(); });
 
         function startEdit(def, index, li) {
             const list = DFA.getOptions(def.key);
@@ -308,47 +771,248 @@
             input.maxLength = 60;
             input.value = o.label;
             input.setAttribute('aria-label', `Edit ${o.label}`);
-            const save = button('Save', 'btn small primary');
-            const cancel = button('Cancel', 'btn small');
             const doSave = () => {
                 const text = clean(input.value);
-                const problem = validateOption(def, list, text, index);
+                const problem = validateOption(list, text, index);
                 if (problem) return toast(problem, true);
                 list[index] = { value: def.keepValue ? o.value : text, label: text };
                 commit(def, list, 'Option updated');
             };
-            save.onclick = doSave;
-            cancel.onclick = renderDropdowns;
             input.onkeydown = (e) => {
                 if (e.key === 'Enter') { e.preventDefault(); doSave(); }
                 if (e.key === 'Escape') renderDropdowns();
             };
             const actions = document.createElement('span');
             actions.className = 'actions';
-            actions.append(save, cancel);
+            actions.append(button('Save', 'btn small primary', doSave), button('Cancel', 'btn small', renderDropdowns));
             li.append(input, actions);
             input.focus();
             input.select();
         }
 
-        function countDFAs() {
-            return Object.keys(DFA.getAllDFAs()).length;
+        /* ---------- Records ---------- */
+
+        function filteredRecords() {
+            const q = $('recordSearch').value.trim().toLowerCase();
+            const status = $('recordStatus').value;
+            return records().filter((r) => {
+                if (status && statusOf(r) !== status) return false;
+                if (!q) return true;
+                const s = r.src;
+                return [r.id, r.d.legacyDfaId, s.dfaOwner, s.tcNumber, s.tcDescription, s.platform, s.swimlanes, s.milestone, typeOf(r)]
+                    .filter(Boolean).join(' ').toLowerCase().includes(q);
+            });
         }
 
-        function renderDeleteInfo() {
-            const n = countDFAs();
-            $('deleteInfo').textContent = `Permanently delete all ${n} saved DFA revision${n === 1 ? '' : 's'} in this browser. Dropdown options are kept.`;
+        function renderRecords() {
+            const all = records();
+            const shown = filteredRecords();
+            const shownKeys = new Set(shown.map((r) => r.key));
+            const groups = new Map();
+            all.forEach((r) => {
+                const base = DFA.baseOf(r.d) || r.key;
+                if (!groups.has(base)) groups.set(base, []);
+                groups.get(base).push(r);
+            });
+            const ordered = Array.from(groups.entries())
+                .filter(([, revs]) => revs.some((r) => shownKeys.has(r.key)))
+                .sort((a, b) => Math.max(...b[1].map(timeOf)) - Math.max(...a[1].map(timeOf)));
+            $('recordCount').textContent = `Showing ${plural(shown.length, 'revision')} across ${plural(ordered.length, 'DFA')}.`;
+            $('exportRecordsBtn').disabled = !shown.length;
+            const root = $('recordList');
+            root.innerHTML = '';
+            if (!ordered.length) {
+                root.innerHTML = `<div class="card empty">${all.length ? 'No DFA records match your search.' : 'No DFAs saved yet.'}</div>`;
+                return;
+            }
+            ordered.forEach(([base, revs]) => {
+                revs.sort((a, b) => DFA.revOf(b.d) - DFA.revOf(a.d));
+                const latest = revs[0];
+                const box = document.createElement('article');
+                box.className = 'card record';
+                box.dataset.base = base;
+                const head = document.createElement('div');
+                head.className = 'record-head';
+                head.innerHTML = `<div><h3>${esc(base)}</h3><p class="muted">${esc([latest.src.tcDescription, latest.src.platform].filter(Boolean).join(' · ') || 'No details yet')} · ${plural(revs.length, 'revision')}</p></div>`;
+                const headActions = document.createElement('div');
+                headActions.className = 'actions';
+                if (revs.length > 1) {
+                    headActions.appendChild(button('Export all revisions', 'btn small', () => attempt(() => {
+                        const out = {};
+                        revs.forEach((r) => { out[r.key] = r.d; });
+                        download(`${base}-revisions.json`, DFA.exportJson(out));
+                        toast('Revisions exported');
+                    })));
+                    headActions.appendChild(button('Delete DFA', 'btn small outline-danger delete-dfa', () => attempt(() => {
+                        if (!confirm(`Delete ${base} and all ${revs.length} of its revisions? This cannot be undone.`)) return;
+                        DFA.deleteDFAs(revs.map((r) => r.key));
+                        renderRecords();
+                        toast(`Deleted ${base}`);
+                    })));
+                }
+                head.appendChild(headActions);
+                box.appendChild(head);
+                revs.filter((r) => shownKeys.has(r.key)).forEach((r) => {
+                    const row = document.createElement('div');
+                    row.className = 'rev';
+                    row.dataset.id = r.key;
+                    const s = r.src;
+                    row.innerHTML = `<div><div class="rev-id">${esc(r.id)}</div>
+                            <div style="margin-top:4px;"><span class="badge brand" style="margin-left:0;">V${DFA.revOf(r.d)}${r === latest ? ' · latest' : ''}</span><span class="badge">${esc(typeOf(r))}</span>${statusBadge(r)}</div></div>
+                        <div class="rev-meta">${esc([s.dfaOwner && `Owner: ${s.dfaOwner}`, s.tcNumber && `TC: ${s.tcNumber}`, s.milestone && `Milestone: ${s.milestone}`].filter(Boolean).join(' · ') || 'No details yet')}<br>Updated ${esc(dateText(timeOf(r)))}</div>`;
+                    const actions = document.createElement('div');
+                    actions.className = 'actions';
+                    actions.append(
+                        button('Open report', 'btn small primary open', () => openReport(r.key)),
+                        button('Export', 'btn small export', () => attempt(() => {
+                            download(`dfa-complete-report-${r.id}.json`, DFA.exportJson(r.d));
+                            toast(`${r.id} exported`);
+                        })),
+                        button('Delete', 'btn small outline-danger delete', () => attempt(() => {
+                            if (!confirm(`Delete ${r.id}? This cannot be undone.`)) return;
+                            DFA.deleteDFAs([r.key]);
+                            renderRecords();
+                            toast(`Deleted ${r.id}`);
+                        }))
+                    );
+                    row.appendChild(actions);
+                    box.appendChild(row);
+                });
+                root.appendChild(box);
+            });
         }
 
-        $('deleteAllBtn').addEventListener('click', () => {
+        $('recordSearch').addEventListener('input', renderRecords);
+        $('recordStatus').addEventListener('change', renderRecords);
+        $('exportRecordsBtn').addEventListener('click', () => attempt(() => {
+            const out = {};
+            filteredRecords().forEach((r) => { out[r.key] = r.d; });
+            download(`dfa-records-${stamp()}.json`, DFA.exportJson(out));
+            toast(`Exported ${plural(Object.keys(out).length, 'revision')}`);
+        }));
+
+        /* ---------- Backup ---------- */
+
+        function renderBackup() {
+            $('backupInfo').textContent = `Saves ${plural(records().length, 'DFA revision')} and all ${DFA.DROPDOWNS.length} dropdown lists in one JSON file. The admin password is not included.`;
+        }
+
+        $('exportBackupBtn').addEventListener('click', () => attempt(() => {
+            download(`dfa-backup-${stamp()}.json`, DFA.createBackup());
+            toast('Backup downloaded');
+        }));
+
+        function resetImport() {
+            pendingImport = null;
+            $('importFile').value = '';
+            $('importReview').hidden = true;
+            $('importError').textContent = '';
+        }
+
+        async function readImport(file) {
+            if (!file || !requireAdmin()) return;
+            pendingImport = null;
+            $('importReview').hidden = true;
+            $('importError').textContent = '';
+            try {
+                pendingImport = DFA.parseBackup(await file.text());
+            } catch (ex) {
+                $('importError').textContent = ex.message;
+                $('importFile').value = '';
+                return;
+            }
+            const current = DFA.getAllDFAs();
+            const ids = Object.keys(pendingImport.dfas);
+            const overlap = ids.filter((id) => current[id]).length;
+            const existing = Object.keys(current).length;
+            const lists = pendingImport.dropdownOptions ? Object.keys(pendingImport.dropdownOptions).length : 0;
+            const when = Date.parse(pendingImport.exportedAt || '');
+            $('importTitle').textContent = `Ready to import ${file.name}`;
+            $('importSummary').textContent = `Contains ${plural(ids.length, 'DFA revision')}${lists ? ` and ${plural(lists, 'dropdown list')}` : ''}${when ? `, exported ${dateText(when)}` : ''}.`;
+            $('mergeText').textContent = `Merge: add these records to the current ones${overlap ? `, overwriting ${plural(overlap, 'matching revision')}` : ''}${lists ? ', and add any new dropdown options' : ''}.`;
+            $('replaceText').textContent = `Replace: remove the ${plural(existing, 'DFA revision')} saved now and use the imported ones${lists ? ', and replace the dropdown lists' : ''}.`;
+            (pendingImport.kind === 'backup' ? $('modeReplace') : $('modeMerge')).checked = true;
+            $('importReview').hidden = false;
+        }
+
+        $('importFile').addEventListener('change', (e) => readImport(e.target.files[0]));
+        $('importCancel').addEventListener('click', resetImport);
+        ['dragenter', 'dragover'].forEach((t) => $('importDrop').addEventListener(t, (e) => { e.preventDefault(); $('importDrop').classList.add('over'); }));
+        ['dragleave', 'drop'].forEach((t) => $('importDrop').addEventListener(t, (e) => { e.preventDefault(); $('importDrop').classList.remove('over'); }));
+        $('importDrop').addEventListener('drop', (e) => readImport(e.dataTransfer.files[0]));
+
+        $('importConfirm').addEventListener('click', () => attempt(() => {
+            if (!pendingImport) return;
+            const mode = $('modeReplace').checked ? 'replace' : 'merge';
+            const n = Object.keys(pendingImport.dfas).length;
+            const msg = mode === 'replace'
+                ? `Replace all ${plural(records().length, 'saved DFA revision')} with ${plural(n, 'imported revision')}${pendingImport.dropdownOptions ? ' and replace the dropdown lists' : ''}?`
+                : `Merge ${plural(n, 'imported revision')} into the saved data? Matching revisions will be overwritten.`;
+            if (!confirm(msg)) return;
+            DFA.importBackup(pendingImport, mode);
+            resetImport();
+            renderBackup();
+            toast(`Imported ${plural(n, 'DFA revision')}`);
+        }));
+
+        /* ---------- Settings ---------- */
+
+        function renderSettings() {
+            const t = Date.parse(DFA.adminPasswordUpdatedAt());
+            $('passwordInfo').textContent = t ? `Password last changed ${dateText(t)}.` : 'Enter your current password, then choose a new one.';
+        }
+
+        $('changeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
             if (!requireAdmin()) return;
-            const n = countDFAs();
-            if (n === 0) return toast('No DFAs to delete', true);
-            if (!confirm(`Delete all ${n} DFA revision${n === 1 ? '' : 's'}? This cannot be undone.`)) return;
-            DFA.deleteAllDFAs();
-            renderDeleteInfo();
-            toast('All DFAs deleted');
+            const err = $('changeError');
+            err.textContent = '';
+            const current = $('currentPassword').value;
+            const next = $('newPassword').value;
+            if (next.length < 4) { err.textContent = 'New password must be at least 4 characters.'; return; }
+            if (next !== $('newPasswordConfirm').value) { err.textContent = 'New passwords do not match.'; return; }
+            if (next === current) { err.textContent = 'Choose a new password that differs from the current one.'; return; }
+            $('changeSubmit').disabled = true;
+            try {
+                if (await DFA.changeAdminPassword(current, next)) {
+                    $('changeForm').reset();
+                    renderSettings();
+                    toast('Password updated');
+                } else {
+                    err.textContent = 'Current password is incorrect.';
+                    $('currentPassword').select();
+                }
+            } catch (ex) {
+                err.textContent = ex.message || 'Could not update password.';
+            } finally {
+                $('changeSubmit').disabled = false;
+            }
         });
+
+        /* ---------- Danger zone ---------- */
+
+        function renderDanger() {
+            const n = records().length;
+            $('deleteInfo').textContent = `Permanently delete all ${plural(n, 'saved DFA revision')} in this browser. Dropdown options and the admin password are kept.`;
+            $('deleteAllBtn').disabled = n === 0;
+            $('resetAllBtn').disabled = DFA.DROPDOWNS.every((def) => isDefault(def, DFA.getOptions(def.key)));
+        }
+
+        $('deleteAllBtn').addEventListener('click', () => attempt(() => {
+            const n = records().length;
+            if (n === 0) return toast('No DFAs to delete', true);
+            if (!confirm(`Delete all ${plural(n, 'DFA revision')}? This cannot be undone.`)) return;
+            DFA.deleteAllDFAs();
+            renderDanger();
+            toast('All DFAs deleted');
+        }));
+
+        $('resetAllBtn').addEventListener('click', () => attempt(() => {
+            if (!confirm('Restore every dropdown list to its default options?')) return;
+            DFA.DROPDOWNS.forEach((def) => DFA.saveOptions(def.key, def.defaults));
+            renderDanger();
+            toast('All dropdown lists restored to defaults');
+        }));
 
         render();
     </script>

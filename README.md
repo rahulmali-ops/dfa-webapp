@@ -21,7 +21,7 @@ See `RUN-LOCALHOST.md` for details.
 - `amr-facility-analysis.html` — facility impact by category
 - `report.html` — report + A4 PDF export
 - `all-dfas.html` — all DFAs table, one row per revision
-- `admin.html` — admin-only dropdown options and Delete All
+- `admin.html` — password-protected admin dashboard for dropdown options, DFA records, backups and Delete All
 - `dfa-shared.js` — shared helpers for dropdown options, admin access, DFA IDs and revisions
 
 ## DFA ID and revisions
@@ -32,5 +32,11 @@ Earlier revisions stay available and become read-only.
 
 ## Admin access
 
-`admin.html` asks for an admin passcode on first use and stores only a salted hash in `localStorage`.
+The first time `admin.html` is opened in a browser, it asks you to create an admin password (at least 4 characters).
+Only a salted hash is stored in `localStorage`. Admin asks for that password on every visit and reload.
+The dashboard has Overview, Dropdowns, DFA Records, Backup, Settings (change password) and Danger Zone sections.
 Because this is a static client-side app, that gate is a convenience control and not server-side security.
+
+## Shared assets
+
+Pages load `dfa-shared.js` and `theme.css` with a `?v=` version. Update that value in every page when either file changes, so returning visitors get the new file.
