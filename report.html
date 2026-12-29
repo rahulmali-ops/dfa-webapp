@@ -1815,8 +1815,8 @@
                         const categoryName = DFA.escapeHtml(getCategoryName(section.category, section.categoryName));
                         html += `
                             <div class="amr-section-card">
-                                <div class="amr-section-title">📂 ${categoryName} (${amrIds.length} AMRs)</div>
-                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No AMR rules are defined for this category.</div>'}
+                                <div class="amr-section-title">📂 Category/Swimlanes: ${categoryName} (${amrIds.length} AMRs)</div>
+                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No AMR rules are defined for this Category/Swimlanes.</div>'}
                         `;
                         
                         amrIds.forEach(amrId => {
@@ -2492,10 +2492,10 @@
 
                         (step.categorySections || []).forEach(section => {
                             if (!section.selectedAMRs?.length) {
-                                if (section.category) drawSubhead(`${getCategoryName(section.category, section.categoryName)} (0)`);
+                                if (section.category) drawSubhead(`Category/Swimlanes: ${getCategoryName(section.category, section.categoryName)} (0)`);
                                 return;
                             }
-                            drawSubhead(`${getCategoryName(section.category, section.categoryName)} (${section.selectedAMRs.length})`);
+                            drawSubhead(`Category/Swimlanes: ${getCategoryName(section.category, section.categoryName)} (${section.selectedAMRs.length})`);
                             const rows = section.selectedAMRs.map((amrId, idx) => {
                                 const d = getAMRDetails(amrId);
                                 return [

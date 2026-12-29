@@ -985,6 +985,22 @@
         .progress-step.active .progress-label,
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
+        .amr-status-row.has-check { grid-template-columns: 20px minmax(100px, 130px) 1fr minmax(170px, 200px); }
+        .amr-status-row.is-selected { background: #E6F5F3; border-color: #147A72; }
+        .amr-rule-check, .amr-group-check { width: 18px; height: 18px; margin-top: 2px; accent-color: #147A72; cursor: pointer; }
+        .amr-group-select { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #0B4F4A; cursor: pointer; }
+        .amr-group-select .amr-group-check { margin: 0; }
+        .amr-group-select[hidden] { display: none; }
+        .bulk-bar {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            margin: 0 0 18px; padding: 12px 14px; border: 1px solid #B8C4CF; border-radius: 12px; background: #F4FAF9; font-size: 14px;
+        }
+        .bulk-bar strong { color: #0B4F4A; }
+        .bulk-bar select { padding: 8px 10px; border: 1px solid #B8C4CF; border-radius: 8px; font: inherit; background: #fff; min-width: 190px; }
+        .bulk-bar button { padding: 8px 12px; border: 1px solid #147A72; border-radius: 8px; background: #147A72; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        .bulk-bar button.secondary { background: #fff; color: #0B4F4A; }
+        .bulk-bar button:disabled { opacity: .45; cursor: not-allowed; }
+        @media (max-width: 800px) { .amr-status-row.has-check { grid-template-columns: 1fr; } }
 </style>
     <script src="dfa-shared.js"></script>
 </head>
@@ -1039,7 +1055,7 @@
         <div class="info-banner">
             <div class="info-banner-icon">💡</div>
             <div class="info-banner-text">
-                <p><strong>How it works:</strong> Common Points are auto-loaded. Set each AMR to <strong>Pass / Fail / Not Applicable / Conditionally Passed</strong>. Add a category (e.g. Chassis) to load all AMRs in that category with the same status dropdowns. Fail &amp; Conditionally Passed feed the DFA score formula.</p>
+                <p><strong>How it works:</strong> Common Points are auto-loaded. Set each AMR to <strong>Pass / Fail / Not Applicable / Conditionally Passed</strong>. Add a Category/Swimlanes (e.g. Chassis) to load all of its AMRs with the same status dropdowns. Use the bulk status controls on each step to set many rules at once. Fail &amp; Conditionally Passed feed the DFA score formula.</p>
             </div>
         </div>
 
@@ -1064,6 +1080,13 @@
                     </button>
                 </div>
             </div>
+        </div>
+
+        <!-- Page-wide bulk status -->
+        <div class="bulk-bar" id="pageBulkBar">
+            <strong>All steps</strong>
+            <select id="pageBulkStatus" aria-label="Status to apply to all steps" onchange="refreshBulkBar()"></select>
+            <button type="button" id="pageBulkApply" onclick="applyBulkToAllSteps()" disabled>Apply to all rules on this page</button>
         </div>
 
         <!-- Steps Container -->
@@ -1214,6 +1237,7 @@
         window.addEventListener('load', function() {
             if (DFA.blockSupersededEdit()) return;
             loadCurrentDFA();
+            document.getElementById('pageBulkStatus').innerHTML = '<option value="">-- Select status --</option>' + DFA.optionsHtml('amrStatus', '');
             initializeStepsFromPFD();
         });
 
@@ -1314,7 +1338,8 @@
         function amrRowHtml(stepId, amr) {
             const step = steps.find(s => s.id === stepId);
             const status = (step && step.amrStatuses && step.amrStatuses[amr.id]) || '';
-            return `<div class="amr-status-row" id="row_${stepId}_${amr.id}">
+            return `<div class="amr-status-row has-check" id="row_${stepId}_${amr.id}">
+                <input type="checkbox" class="amr-rule-check" data-step="${stepId}" data-amr="${amr.id}" aria-label="Select ${amr.id}" onchange="refreshBulkStep('${stepId}')">
                 <div class="amr-id">${amr.id}<span class="amr-meta">P${amr.priority} · W${amr.weightage}</span></div>
                 <div class="amr-req">${amr.requirement}</div>
                 ${statusSelectHtml(stepId, amr.id, status)}
@@ -1358,7 +1383,121 @@
             updateStatusSummary(stepId);
         }
 
+        function groupSelectHtml(stepId, listId, label) {
+            return `<label class="amr-group-select" id="${listId}_group">
+                <input type="checkbox" class="amr-group-check" data-list="${listId}" onchange="toggleBulkGroup('${stepId}', this)">${label}
+            </label>`;
+        }
+
+        function ruleChecks(stepId) {
+            const card = document.getElementById(stepId);
+            return card ? Array.from(card.querySelectorAll('.amr-rule-check')) : [];
+        }
+
+        function toggleBulkGroup(stepId, groupCheck) {
+            const list = document.getElementById(groupCheck.dataset.list);
+            if (list) list.querySelectorAll('.amr-rule-check').forEach(c => { c.checked = groupCheck.checked; });
+            refreshBulkStep(stepId);
+        }
+
+        function clearBulkSelection(stepId) {
+            ruleChecks(stepId).forEach(c => { c.checked = false; });
+            refreshBulkStep(stepId);
+        }
+
+        function canBulkEdit() {
+            return !!currentDFA && !DFA.isSuperseded(currentDFA);
+        }
+
+        function refreshBulkStep(stepId) {
+            const step = steps.find(s => s.id === stepId);
+            const card = document.getElementById(stepId);
+            if (!step || !card) return;
+            const checks = ruleChecks(stepId);
+            checks.forEach(c => c.closest('.amr-status-row').classList.toggle('is-selected', c.checked));
+            card.querySelectorAll('.amr-group-check').forEach(g => {
+                const list = document.getElementById(g.dataset.list);
+                const items = list ? Array.from(list.querySelectorAll('.amr-rule-check')) : [];
+                const n = items.filter(c => c.checked).length;
+                g.checked = items.length > 0 && n === items.length;
+                g.indeterminate = n > 0 && n < items.length;
+                g.closest('.amr-group-select').hidden = items.length === 0;
+            });
+            const selected = checks.filter(c => c.checked).length;
+            const status = document.getElementById(`${stepId}_bulk_status`).value;
+            const editable = canBulkEdit();
+            const selBtn = document.getElementById(`${stepId}_bulk_selected`);
+            selBtn.textContent = `Apply to selected (${selected})`;
+            selBtn.disabled = !editable || !status || !selected;
+            const allBtn = document.getElementById(`${stepId}_bulk_all`);
+            allBtn.textContent = `Apply to all ${checks.length} rules in Step ${step.number}`;
+            allBtn.disabled = !editable || !status || !checks.length;
+            document.getElementById(`${stepId}_bulk_clear`).disabled = !selected;
+            refreshBulkBar();
+        }
+
+        function refreshBulkBar() {
+            const status = document.getElementById('pageBulkStatus').value;
+            const total = steps.reduce((n, s) => n + ruleChecks(s.id).length, 0);
+            const btn = document.getElementById('pageBulkApply');
+            btn.textContent = `Apply to all ${total} rules on this page (${steps.length} step${steps.length === 1 ? '' : 's'})`;
+            btn.disabled = !canBulkEdit() || !status || !total;
+        }
+
+        function setStatusForRules(step, checks, status) {
+            rebuildAllSelected(step);
+            const existing = new Set(step.allSelectedAMRs || []);
+            let n = 0;
+            checks.forEach(c => {
+                const amrId = c.dataset.amr;
+                if (!existing.has(amrId)) return;
+                const select = document.getElementById(`status_${step.id}_${amrId}`);
+                if (select) select.value = status;
+                step.amrStatuses[amrId] = status;
+                if (select) select.setAttribute('data-status', status);
+                n++;
+            });
+            updateStatusSummary(step.id);
+            return n;
+        }
+
+        function applyBulkToSelected(stepId) {
+            const step = steps.find(s => s.id === stepId);
+            const status = document.getElementById(`${stepId}_bulk_status`).value;
+            if (!step || !status || !canBulkEdit()) return;
+            const chosen = ruleChecks(stepId).filter(c => c.checked);
+            const n = setStatusForRules(step, chosen, status);
+            clearBulkSelection(stepId);
+            showToast(`✅ Set ${n} rule${n === 1 ? '' : 's'} in Step ${step.number} to ${DFA.optionLabel('amrStatus', status)}`);
+        }
+
+        function applyBulkToStep(stepId) {
+            const step = steps.find(s => s.id === stepId);
+            const status = document.getElementById(`${stepId}_bulk_status`).value;
+            if (!step || !status || !canBulkEdit()) return;
+            const checks = ruleChecks(stepId);
+            if (!checks.length) return;
+            const label = DFA.optionLabel('amrStatus', status);
+            if (!confirm(`Set all ${checks.length} rules in Step ${step.number} to "${label}"? This overwrites any status already chosen in this step.`)) return;
+            const n = setStatusForRules(step, checks, status);
+            clearBulkSelection(stepId);
+            showToast(`✅ Set all ${n} rules in Step ${step.number} to ${label}`);
+        }
+
+        function applyBulkToAllSteps() {
+            const status = document.getElementById('pageBulkStatus').value;
+            if (!status || !canBulkEdit()) return;
+            const targets = steps.map(s => [s, ruleChecks(s.id)]).filter(([, c]) => c.length);
+            const total = targets.reduce((n, [, c]) => n + c.length, 0);
+            if (!total) return;
+            const label = DFA.optionLabel('amrStatus', status);
+            if (!confirm(`Set all ${total} rules across ${targets.length} step${targets.length === 1 ? '' : 's'} on this page to "${label}"? This overwrites any status already chosen.`)) return;
+            targets.forEach(([s, c]) => { setStatusForRules(s, c, status); clearBulkSelection(s.id); });
+            showToast(`✅ Set all ${total} rules to ${label}`);
+        }
+
         function updateStatusSummary(stepId) {
+            refreshBulkStep(stepId);
             const step = steps.find(s => s.id === stepId);
             if (!step) return;
             rebuildAllSelected(step);
@@ -1442,6 +1581,17 @@
                     </button>
                 </div>
 
+                <div class="bulk-bar step-bulk-bar" id="${step.id}_bulk">
+                    <strong>Bulk status</strong>
+                    <select id="${step.id}_bulk_status" aria-label="Bulk status for step ${step.number}" onchange="refreshBulkStep('${step.id}')">
+                        <option value="">-- Select status --</option>
+                        ${DFA.optionsHtml('amrStatus', '')}
+                    </select>
+                    <button type="button" id="${step.id}_bulk_selected" onclick="applyBulkToSelected('${step.id}')" disabled>Apply to selected (0)</button>
+                    <button type="button" class="secondary" id="${step.id}_bulk_all" onclick="applyBulkToStep('${step.id}')" disabled>Apply to all in this step</button>
+                    <button type="button" class="secondary" id="${step.id}_bulk_clear" onclick="clearBulkSelection('${step.id}')" disabled>Clear selection</button>
+                </div>
+
                 <div class="section-card" id="${step.id}_common_section">
                     <div class="section-header">
                         <div class="section-title">
@@ -1449,6 +1599,7 @@
                             <span>Common Points — all listed (set Pass / Fail / N/A / Conditionally Passed)</span>
                         </div>
                     </div>
+                    ${groupSelectHtml(step.id, `${step.id}_common_list`, 'Select all rules in Common Points')}
                     <div class="amr-status-list" id="${step.id}_common_list">
                         ${commonRows}
                     </div>
@@ -1458,12 +1609,12 @@
                 </div>
 
                 <div id="${step.id}_category_sections_container">
-                    ${step.categorySections.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">📂</div><p>No category yet. Click "Add Category Section" (e.g. Chassis) to load all AMRs in that category.</p></div>' : ''}
+                    ${step.categorySections.length === 0 ? '<div class="empty-state"><div class="empty-state-icon">📂</div><p>No Category/Swimlanes yet. Click "Add Category/Swimlanes Section" (e.g. Chassis) to load all of its AMRs.</p></div>' : ''}
                 </div>
 
                 <button class="add-section-btn" onclick="addCategorySection('${step.id}')">
                     <span>➕</span>
-                    <span>Add Category Section</span>
+                    <span>Add Category/Swimlanes Section</span>
                 </button>
 
                 <div class="selected-count" style="background: linear-gradient(145deg, #083B37 0%, #147A72 55%, #1A9B8E 100%); margin-top: 20px;">
@@ -1485,7 +1636,9 @@
         function addCategorySection(stepId) {
             const step = steps.find(s => s.id === stepId);
             if (!step) return;
-            const sectionId = `${stepId}_cat_section_${step.categorySections.length + 1}`;
+            let n = step.categorySections.length + 1;
+            while (step.categorySections.some(s => s.id === `${stepId}_cat_section_${n}`)) n++;
+            const sectionId = `${stepId}_cat_section_${n}`;
             const section = { id: sectionId, category: '', selectedAMRs: [] };
             step.categorySections.push(section);
             const emptyState = document.querySelector(`#${stepId}_category_sections_container .empty-state`);
@@ -1502,7 +1655,7 @@
                 <div class="section-header">
                     <div class="section-title">
                         <div class="section-icon">📂</div>
-                        <span>Category Section</span>
+                        <span>Category/Swimlanes Section</span>
                     </div>
                     <button class="btn-delete-step" onclick="removeCategorySection('${stepId}', '${section.id}')">
                         <span>🗑️</span>
@@ -1510,16 +1663,17 @@
                     </button>
                 </div>
                 <div class="multi-select-container">
-                    <label class="multi-select-label"><span>📦</span><span>Select Category:</span></label>
+                    <label class="multi-select-label"><span>📦</span><span>Select Category/Swimlanes:</span></label>
                     <select class="multi-select-button" id="${section.id}_category" onchange="updateCategorySelection('${stepId}', '${section.id}')" style="cursor:pointer;">
-                        <option value="">-- Choose a Category (e.g. Chassis) --</option>
+                        <option value="">-- Choose a Category/Swimlanes (e.g. Chassis) --</option>
                         ${generateCategoryOptions(stepId, section)}
                     </select>
                 </div>
                 <div id="${section.id}_amr_container" style="display: ${section.category ? 'block' : 'none'};">
+                    ${groupSelectHtml(stepId, `${section.id}_selected_list`, 'Select all rules in this Category/Swimlanes')}
                     <div class="amr-status-list" id="${section.id}_selected_list"></div>
                     <div class="selected-count">
-                        AMRs in this category: <span id="${section.id}_count">${(section.selectedAMRs || []).length}</span>
+                        AMRs in this Category/Swimlanes: <span id="${section.id}_count">${(section.selectedAMRs || []).length}</span>
                     </div>
                 </div>
             `;
@@ -1590,9 +1744,10 @@
             if (!list) return;
             list.innerHTML = items.length
                 ? items.map(amr => amrRowHtml(stepId, amr)).join('')
-                : '<div class="amr-status-row"><div class="amr-req">No AMR rules are defined for this category yet.</div></div>';
+                : '<div class="amr-status-row"><div class="amr-req">No AMR rules are defined for this Category/Swimlanes yet.</div></div>';
             const count = document.getElementById(`${sectionId}_count`);
             if (count) count.textContent = items.length;
+            refreshBulkStep(stepId);
         }
 
         function refreshCategoryDropdowns(stepId) {
@@ -1602,7 +1757,7 @@
                 const select = document.getElementById(`${section.id}_category`);
                 if (select) {
                     const currentValue = select.value;
-                    select.innerHTML = '<option value="">-- Choose a Category (e.g. Chassis) --</option>' + generateCategoryOptions(stepId, section);
+                    select.innerHTML = '<option value="">-- Choose a Category/Swimlanes (e.g. Chassis) --</option>' + generateCategoryOptions(stepId, section);
                     select.value = currentValue;
                 }
             });
@@ -1625,7 +1780,7 @@
             refreshCategoryDropdowns(stepId);
             if (step.categorySections.length === 0) {
                 const container = document.getElementById(`${stepId}_category_sections_container`);
-                if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📂</div><p>No category yet. Click "Add Category Section" (e.g. Chassis) to load all AMRs in that category.</p></div>';
+                if (container) container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📂</div><p>No Category/Swimlanes yet. Click "Add Category/Swimlanes Section" (e.g. Chassis) to load all of its AMRs.</p></div>';
             }
         }
 
@@ -1654,6 +1809,8 @@
 
         function updateStepCounter() {
             document.getElementById('stepCount').textContent = steps.length;
+            steps.forEach(s => refreshBulkStep(s.id));
+            refreshBulkBar();
         }
 
         function updateRemoveButton() {

@@ -991,7 +991,7 @@
         <div class="info-banner">
             <div class="info-banner-icon">💡</div>
             <div class="info-banner-text">
-                <p><strong>How it works:</strong> Every AMR from Requirements appears here — Pass, Fail, Conditionally Passed, or any status — grouped by category inside each step.</p>
+                <p><strong>How it works:</strong> Every AMR from Requirements appears here — Pass, Fail, Conditionally Passed, or any status — grouped by Category/Swimlanes inside each step.</p>
                 <p>1️⃣ For each requirement, choose <strong>Facility Impact?</strong> Yes or No (applicability)</p>
                 <p>2️⃣ If <strong>Yes</strong> → choose facility (HOSUR / AURIC / BOTH) and set status: <strong>Pass / Fail / Partially Passed</strong></p>
                 <p>3️⃣ Also fill Tool, <strong>Impact Category</strong>, <strong>Impact Desc</strong>, Machine CTQ, <strong>Cost Impact</strong>, and <strong>Alignment with F and T</strong> (Pending / Done)</p>
@@ -1413,6 +1413,7 @@
                 const ids = (sec.selectedAMRs || []).slice();
                 groups.push({
                     key: `${sec.category}_${i}`,
+                    selectable: true,
                     name: DFA.escapeHtml(DFA.optionLabel('amrCategory', sec.category, sec.categoryName || CATEGORY_NAMES[sec.category] || sec.category)),
                     amrIds: sortAmrIdsByStatus(step, ids)
                 });
@@ -1456,7 +1457,7 @@
                         <div class="category-block-header">
                             <div class="category-block-title">
                                 <span>📂</span>
-                                <span>${group.name}</span>
+                                <span>${group.selectable ? 'Category/Swimlanes: ' : ''}${group.name}</span>
                             </div>
                             <div class="category-block-count">${group.amrIds.length} requirements</div>
                         </div>
@@ -1504,7 +1505,7 @@
                 const tbodyId = `step_${step.number}_${group.key}_tbody`;
                 if (!group.amrIds.length) {
                     const empty = document.getElementById(tbodyId);
-                    if (empty) empty.innerHTML = '<tr><td colspan="7">No AMR rules are defined for this category.</td></tr>';
+                    if (empty) empty.innerHTML = '<tr><td colspan="7">No AMR rules are defined for this Category/Swimlanes.</td></tr>';
                 }
                 group.amrIds.forEach((amrId, index) => {
                     renderAMRRow(step.number, amrId, index, tbodyId);
