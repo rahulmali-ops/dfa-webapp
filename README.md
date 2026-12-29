@@ -30,6 +30,11 @@ Each DFA gets one ID at creation: `DFA-YYYYMMDD-HHMMSS-V1` (local date and time)
 REVUP keeps the `DFA-YYYYMMDD-HHMMSS` part and saves a copy under a new revision such as `-V2`.
 Earlier revisions stay available and become read-only.
 
+## TC Number
+
+TC Number (Part Number) must be exactly 10 characters made up of letters (A-Z, a-z) and digits (0-9).
+Spaces and symbols are not allowed. This applies on NEW DFA, REVUP and Edit Report.
+
 ## Admin access
 
 The first time `admin.html` is opened in a browser, it asks you to create an admin password (at least 4 characters).

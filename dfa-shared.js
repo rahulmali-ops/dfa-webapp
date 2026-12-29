@@ -565,10 +565,10 @@
 
     /* ---------------- TC Number ---------------- */
 
-    const TC_MESSAGE = 'TC Number (Part Number) must be exactly 10 digits (numbers 0-9 only).';
+    const TC_MESSAGE = 'TC Number (Part Number) must be exactly 10 characters using only letters (A-Z) and digits (0-9), with no spaces or symbols.';
 
     function isValidTc(value) {
-        return /^\d{10}$/.test(String(value == null ? '' : value));
+        return /^[A-Za-z0-9]{10}$/.test(String(value == null ? '' : value));
     }
 
     /* ---------------- Facility fields ---------------- */
