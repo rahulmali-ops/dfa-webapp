@@ -986,6 +986,7 @@
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
 </style>
+    <script src="dfa-shared.js"></script>
 </head>
 <body>
     <div class="container">
@@ -1196,13 +1197,22 @@
             }
         };
 
-        const allCategories = ['AMR_CF', 'AMR_T', 'AMR_WH', 'AMR_BST', 'AMR_EP', 'AMR_BP'];
+        DFA.getOptions('amrCategory').forEach(o => {
+            if (requirementsData[o.value]) requirementsData[o.value].name = o.label;
+            else requirementsData[o.value] = { name: o.label, items: [] };
+        });
+
+        function categoryData(key, fallbackName) {
+            if (key && !requirementsData[key]) requirementsData[key] = { name: fallbackName || key, items: [] };
+            return requirementsData[key];
+        }
 
         let currentDFA = null;
         let steps = [];
         let stepCounter = 0;
 
         window.addEventListener('load', function() {
+            if (DFA.blockSupersededEdit()) return;
             loadCurrentDFA();
             initializeStepsFromPFD();
         });
@@ -1249,7 +1259,7 @@
                 if (step.amrStatuses[id] == null) step.amrStatuses[id] = '';
             });
             (step.categorySections || []).forEach(sec => {
-                if (sec.category && requirementsData[sec.category]) {
+                if (sec.category && categoryData(sec.category, sec.categoryName)) {
                     sec.selectedAMRs = requirementsData[sec.category].items.map(i => i.id);
                     sec.selectedAMRs.forEach(id => {
                         if (step.amrStatuses[id] == null) step.amrStatuses[id] = '';
@@ -1292,19 +1302,10 @@
         }
 
 
-        const AMR_STATUS_OPTIONS = [
-            { value: 'Pass', label: '✅ Pass' },
-            { value: 'Fail', label: '❌ Fail' },
-            { value: 'NA', label: '⊘ Not Applicable' },
-            { value: 'Conditionally Passed', label: '◐ Conditionally Passed' }
-        ];
-
         function statusSelectHtml(stepId, amrId, current) {
             const cur = current || '';
-            const opts = AMR_STATUS_OPTIONS.map(o =>
-                `<option value="${o.value}" ${o.value === cur ? 'selected' : ''}>${o.label}</option>`
-            ).join('');
-            return `<select class="amr-status-select" data-status="${cur || 'unset'}" id="status_${stepId}_${amrId}" onchange="onAmrStatusChange('${stepId}', '${amrId}', this.value, this)">
+            const opts = DFA.optionsHtml('amrStatus', cur);
+            return `<select class="amr-status-select" data-status="${DFA.escapeHtml(cur || 'unset')}" id="status_${stepId}_${amrId}" onchange="onAmrStatusChange('${stepId}', '${amrId}', this.value, this)">
                 <option value="" ${cur === '' ? 'selected' : ''}>-- Select status --</option>
                 ${opts}
             </select>`;
@@ -1531,11 +1532,12 @@
             const selectedCategories = step.categorySections
                 .filter(s => s.id !== currentSection.id && s.category)
                 .map(s => s.category);
-            return allCategories.map(catKey => {
-                const catData = requirementsData[catKey];
+            if (currentSection.category) categoryData(currentSection.category, currentSection.categoryName);
+            const options = DFA.optionsWithSaved('amrCategory', currentSection.category, currentSection.categoryName);
+            return options.map(({ value: catKey, label }) => {
                 const isDisabled = selectedCategories.includes(catKey);
                 const isSelected = currentSection.category === catKey;
-                return `<option value="${catKey}" ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${catData.name}${isDisabled ? ' (Already selected)' : ''}</option>`;
+                return `<option value="${DFA.escapeHtml(catKey)}" ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${DFA.escapeHtml(label)}${isDisabled ? ' (Already selected)' : ''}</option>`;
             }).join('');
         }
 
@@ -1547,6 +1549,7 @@
             const select = document.getElementById(`${sectionId}_category`);
             const oldCategory = section.category;
             section.category = select.value;
+            section.categoryName = section.category ? categoryData(section.category).name : '';
 
             // Remove old category AMR statuses if category changed
             if (oldCategory && oldCategory !== section.category && requirementsData[oldCategory]) {
@@ -1579,10 +1582,12 @@
             const step = steps.find(s => s.id === stepId);
             const section = step && step.categorySections.find(s => s.id === sectionId);
             if (!section || !section.category) return;
-            const items = requirementsData[section.category].items;
+            const items = categoryData(section.category, section.categoryName).items;
             const list = document.getElementById(`${sectionId}_selected_list`);
             if (!list) return;
-            list.innerHTML = items.map(amr => amrRowHtml(stepId, amr)).join('');
+            list.innerHTML = items.length
+                ? items.map(amr => amrRowHtml(stepId, amr)).join('')
+                : '<div class="amr-status-row"><div class="amr-req">No AMR rules are defined for this category yet.</div></div>';
             const count = document.getElementById(`${sectionId}_count`);
             if (count) count.textContent = items.length;
         }
@@ -1653,7 +1658,12 @@
         }
 
         function saveAMRData() {
-            steps.forEach(rebuildAllSelected);
+            steps.forEach(step => {
+                rebuildAllSelected(step);
+                (step.categorySections || []).forEach(sec => {
+                    if (sec.category) sec.categoryName = categoryData(sec.category, sec.categoryName).name;
+                });
+            });
             currentDFA.amr = {
                 steps: steps,
                 totalSteps: steps.length,

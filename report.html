@@ -366,6 +366,7 @@
             font-style: italic;
         }
 
+        .info-value select,
         .info-value input,
         .info-value textarea {
             width: 100%;
@@ -1036,7 +1037,11 @@
             @page { size: A4; margin: 14mm 12mm; }
         }
 
+        .revision-switcher { display: none; align-items: center; gap: 6px; font-size: .88rem; font-weight: 600; }
+        .revision-switcher select { padding: 7px 9px; border: 1px solid #B8C4CF; border-radius: 8px; font: inherit; background: #fff; }
+        .edit-error { color: #B91C1C; font-size: .82rem; margin-top: 6px; font-weight: 600; }
 </style>
+    <script src="dfa-shared.js"></script>
 </head>
 <body>
     <div class="container">
@@ -1048,6 +1053,10 @@
                 <div class="dfa-id-display" id="dfaIdDisplay">
                     Loading...
                 </div>
+                <label class="revision-switcher" id="revisionSwitcher">
+                    Revision
+                    <select id="revisionSelect" onchange="switchRevision(this.value)" aria-label="Choose revision"></select>
+                </label>
                 <span class="edit-mode-indicator" id="editModeIndicator">
                     ✏️ Edit Mode Active
                 </span>
@@ -1406,11 +1415,33 @@
             try {
                 dfaData = JSON.parse(storedData);
                 document.getElementById('dfaIdDisplay').textContent = `DFA ID: ${dfaData.dfaId}`;
+                renderRevisionSwitcher();
                 renderReport(dfaData);
             } catch (e) {
                 console.error('Error loading DFA data:', e);
                 displayEmptyState();
             }
+        }
+
+        function renderRevisionSwitcher() {
+            const revs = DFA.revisionsOf(dfaData);
+            const switcher = document.getElementById('revisionSwitcher');
+            const select = document.getElementById('revisionSelect');
+            const latest = revs.length ? revs[revs.length - 1].dfaId : dfaData.dfaId;
+            switcher.style.display = revs.length > 1 ? 'inline-flex' : 'none';
+            select.innerHTML = revs.slice().reverse().map(r =>
+                `<option value="${DFA.escapeHtml(r.dfaId)}"${r.dfaId === dfaData.dfaId ? ' selected' : ''}>V${DFA.revOf(r)}${r.dfaId === latest ? ' (latest)' : ''}</option>`
+            ).join('');
+            const locked = DFA.isSuperseded(dfaData);
+            document.getElementById('editBtn').style.display = locked ? 'none' : '';
+        }
+
+        function switchRevision(id) {
+            const dfa = DFA.getAllDFAs()[id];
+            if (!dfa) return;
+            if (isEditMode) toggleEditMode();
+            localStorage.setItem('currentDFA', JSON.stringify(dfa));
+            loadReportData();
         }
 
         async function renderReport(data) {
@@ -1433,9 +1464,9 @@
             if (data.revup && Object.keys(data.revup).length > 0) {
                 const appType = data.metadata && data.metadata.applicationType;
                 const sectionTitle = appType === 'newdfa' ? 'NEW DFA Information' : 'REVUP Information';
-                fragment.appendChild(createREVUPSection(data.revup, sectionTitle));
+                fragment.appendChild(createREVUPSection(data.revup, sectionTitle, 'revup'));
             } else if (data.newdfa && Object.keys(data.newdfa).length > 0) {
-                fragment.appendChild(createREVUPSection(data.newdfa, 'NEW DFA Information'));
+                fragment.appendChild(createREVUPSection(data.newdfa, 'NEW DFA Information', 'newdfa'));
             }
             
             if (data.pfd && Object.keys(data.pfd).length > 0) {
@@ -1463,10 +1494,23 @@
             section.innerHTML = `
                 <h1 class="report-title">DFA - Design for Assembly Report</h1>
                 <p class="report-id">DFA ID: ${data.dfaId}</p>
+                <p class="report-subtitle">${revisionSummary(data)}</p>
                 <p class="report-subtitle">Design for Assembly - ${data.selection.type.toUpperCase()}</p>
                 <p class="report-date">Generated on: ${new Date().toLocaleString()}</p>
             `;
             return section;
+        }
+
+        function revisionSummary(data) {
+            const revs = DFA.revisionsOf(data);
+            let text = `Revision V${DFA.revOf(data)}`;
+            if (revs.length > 1) {
+                text += DFA.isSuperseded(data) ? ' (earlier revision, read-only)' : ' (latest)';
+                const from = (data.revup && data.revup.previousDfaId) || (data.metadata && data.metadata.upgradedFrom);
+                if (from) text += ` · revised from ${from}`;
+            }
+            if (data.legacyDfaId) text += ` · previous ID ${data.legacyDfaId}`;
+            return DFA.escapeHtml(text);
         }
 
         function createScoreSection(data) {
@@ -1598,10 +1642,11 @@
             return section;
         }
 
-        function createREVUPSection(revupData, titleOverride) {
+        function createREVUPSection(revupData, titleOverride, storedKey) {
             const section = document.createElement('div');
             section.className = 'report-section';
-            const sectionKey = titleOverride && titleOverride.indexOf('NEW') === 0 ? 'newdfa' : 'revup';
+            const sectionKey = storedKey || 'revup';
+            const isNewDfa = !!(titleOverride && titleOverride.indexOf('NEW') === 0);
             const title = titleOverride || 'REVUP Information';
             
             section.innerHTML = `
@@ -1642,19 +1687,15 @@
                         <div class="info-label">Swimlanes</div>
                         <div class="info-value">${revupData.swimlanes || '<span class="empty">Not specified</span>'}</div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="milestone">
+                    <div class="info-item${isNewDfa ? '' : ' editable'}" data-section="${sectionKey}" data-field="milestone">
                         <div class="info-label">Build Milestone</div>
                         <div class="info-value">
                             <span class="milestone-badge">${revupData.milestone || 'Not specified'}</span>
                         </div>
                     </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="versionApplicable">
-                        <div class="info-label">Version Applicable</div>
-                        <div class="info-value">${revupData.versionApplicable || '<span class="empty">Not specified</span>'}</div>
-                    </div>
-                    <div class="info-item editable" data-section="${sectionKey}" data-field="versionNumber">
+                    <div class="info-item" data-section="${sectionKey}" data-field="versionNumber">
                         <div class="info-label">Version Number</div>
-                        <div class="info-value">${revupData.versionNumber || '<span class="empty">Not specified</span>'}</div>
+                        <div class="info-value">V${DFA.revOf(dfaData)}</div>
                     </div>
                 </div>
             `;
@@ -1767,7 +1808,7 @@
             if (step.categorySections && step.categorySections.length > 0) {
                 step.categorySections.forEach((section, idx) => {
                     if (section.selectedAMRs && section.selectedAMRs.length > 0) {
-                        const categoryName = getCategoryName(section.category);
+                        const categoryName = DFA.escapeHtml(getCategoryName(section.category, section.categoryName));
                         html += `
                             <div class="amr-section-card">
                                 <div class="amr-section-title">📂 ${categoryName} (${section.selectedAMRs.length} AMRs)</div>
@@ -1798,7 +1839,7 @@
             return card;
         }
 
-        function getCategoryName(categoryKey) {
+        function getCategoryName(categoryKey, savedName) {
             const categoryMap = {
                 'AMR_CP': 'Common Points',
                 'AMR_CF': 'Chassis & Frame',
@@ -1808,7 +1849,7 @@
                 'AMR_EP': 'Electrical Peripherals',
                 'AMR_BP': 'Bodyworks & Plastics'
             };
-            return categoryMap[categoryKey] || categoryKey;
+            return DFA.optionLabel('amrCategory', categoryKey, savedName || categoryMap[categoryKey] || categoryKey);
         }
 
         function createFacilityAnalysisSection(facilityData) {
@@ -2281,8 +2322,8 @@
                     ['Platform ID', detailSrc.platformId || '-'],
                     ['Swimlanes', detailSrc.swimlanes || '-'],
                     ['Build Milestone', detailSrc.milestone || '-'],
-                    ['Version Applicable', detailSrc.versionApplicable || '-'],
-                    ['Version', detailSrc.versionNumber || '-'],
+                    ['Version', `V${DFA.revOf(dfaData)}`],
+                    ['Revised From', detailSrc.previousDfaId || dfaData.metadata?.upgradedFrom || '-'],
                     ['Status', dfaData.metadata?.status || 'In Progress'],
                     ['Created', dfaData.metadata?.createdAt ? new Date(dfaData.metadata.createdAt).toLocaleDateString() : '-'],
                     ['Last Updated', dfaData.metadata?.lastUpdated ? new Date(dfaData.metadata.lastUpdated).toLocaleDateString() : '-']
@@ -2420,7 +2461,7 @@
 
                         (step.categorySections || []).forEach(section => {
                             if (!section.selectedAMRs?.length) return;
-                            drawSubhead(`${getCategoryName(section.category)} (${section.selectedAMRs.length})`);
+                            drawSubhead(`${getCategoryName(section.category, section.categoryName)} (${section.selectedAMRs.length})`);
                             const rows = section.selectedAMRs.map((amrId, idx) => {
                                 const d = getAMRDetails(amrId);
                                 return [
@@ -2679,8 +2720,16 @@
             return currentY;
         }
 
+        let pendingEdits = {};
+        const EDIT_DROPDOWNS = { platform: 'platform', swimlanes: 'swimlanes', milestone: 'milestone' };
+
         function toggleEditMode() {
+            if (!isEditMode && (!dfaData || DFA.isSuperseded(dfaData))) {
+                alert('Earlier revisions are read-only. Open the latest revision to edit it.');
+                return;
+            }
             isEditMode = !isEditMode;
+            pendingEdits = {};
             const editBtn = document.getElementById('editBtn');
             const saveBtn = document.getElementById('saveBtn');
             const indicator = document.getElementById('editModeIndicator');
@@ -2717,6 +2766,18 @@
             });
         }
 
+        function showEditError(item, message) {
+            let err = item.querySelector('.edit-error');
+            if (!message) { if (err) err.remove(); return; }
+            if (!err) {
+                err = document.createElement('div');
+                err.className = 'edit-error';
+                err.setAttribute('role', 'alert');
+                item.appendChild(err);
+            }
+            err.textContent = message;
+        }
+
         function makeEditable(event) {
             if (!isEditMode) return;
 
@@ -2726,9 +2787,33 @@
             const section = item.dataset.section;
             const field = item.dataset.field;
 
-            if (valueElement.querySelector('input') || valueElement.querySelector('textarea')) return;
+            if (valueElement.querySelector('input, textarea, select')) return;
 
-            const isLongText = currentValue.length > 50;
+            const stored = pendingEdits[`${section}.${field}`];
+            const initial = stored ? stored.value
+                : ((dfaData[section] && dfaData[section][field]) || (currentValue === 'Not specified' ? '' : currentValue));
+            const record = (value) => { pendingEdits[`${section}.${field}`] = { section, field, value }; };
+
+            if (EDIT_DROPDOWNS[field]) {
+                const select = document.createElement('select');
+                const key = EDIT_DROPDOWNS[field];
+                const original = (dfaData[section] && dfaData[section][field]) || '';
+                select.innerHTML = `<option value="">-- Select --</option>` + DFA.optionsHtml(key, initial, original);
+                select.dataset.section = section;
+                select.dataset.field = field;
+                valueElement.innerHTML = '';
+                valueElement.appendChild(select);
+                select.focus();
+                select.addEventListener('click', (e) => e.stopPropagation());
+                select.addEventListener('change', () => record(select.value));
+                select.addEventListener('blur', () => {
+                    record(select.value);
+                    valueElement.textContent = select.value ? DFA.optionLabel(key, select.value) : 'Not specified';
+                });
+                return;
+            }
+
+            const isLongText = field !== 'tcNumber' && currentValue.length > 50;
             const inputElement = isLongText ? document.createElement('textarea') : document.createElement('input');
             
             if (!isLongText) {
@@ -2736,8 +2821,12 @@
             } else {
                 inputElement.rows = 3;
             }
+            if (field === 'tcNumber') {
+                inputElement.inputMode = 'numeric';
+                inputElement.placeholder = '10-digit TC number';
+            }
             
-            inputElement.value = currentValue === 'Not specified' ? '' : currentValue;
+            inputElement.value = initial;
             inputElement.dataset.section = section;
             inputElement.dataset.field = field;
 
@@ -2745,7 +2834,14 @@
             valueElement.appendChild(inputElement);
             inputElement.focus();
 
+            inputElement.addEventListener('input', () => {
+                record(inputElement.value);
+                if (field === 'tcNumber') showEditError(item, DFA.isValidTc(inputElement.value) ? '' : DFA.TC_MESSAGE);
+            });
+
             inputElement.addEventListener('blur', function() {
+                record(this.value);
+                if (field === 'tcNumber') showEditError(item, DFA.isValidTc(this.value) ? '' : DFA.TC_MESSAGE);
                 valueElement.textContent = this.value || 'Not specified';
             });
 
@@ -2759,13 +2855,26 @@
         }
 
         function saveChanges() {
-            const editedInputs = document.querySelectorAll('.info-value input, .info-value textarea');
-            
-            editedInputs.forEach(input => {
-                const section = input.dataset.section;
-                const field = input.dataset.field;
-                const value = input.value;
+            // Flush any field that is still open.
+            document.querySelectorAll('.info-value input, .info-value textarea, .info-value select').forEach(el => {
+                const section = el.dataset.section;
+                const field = el.dataset.field;
+                pendingEdits[`${section}.${field}`] = { section, field, value: el.value };
+            });
 
+            const edits = Object.values(pendingEdits);
+            const tcEdit = edits.find(e => e.field === 'tcNumber');
+            if (tcEdit && !DFA.isValidTc(tcEdit.value)) {
+                const item = document.querySelector('.info-item[data-field="tcNumber"]');
+                if (item) {
+                    showEditError(item, DFA.TC_MESSAGE);
+                    makeEditable({ currentTarget: item });
+                }
+                return;
+            }
+
+            edits.forEach(({ section, field, value }) => {
+                if (field === 'versionNumber' || field === 'versionApplicable') return;
                 if (dfaData[section]) {
                     dfaData[section][field] = value;
                 }
@@ -2781,7 +2890,6 @@
 
             showSuccessMessage('✓ Changes saved successfully!');
             toggleEditMode();
-            loadReportData();
         }
 
         function showSuccessMessage(message = '✓ Changes saved successfully!') {

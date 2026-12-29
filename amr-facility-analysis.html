@@ -941,6 +941,7 @@
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
 </style>
+    <script src="dfa-shared.js"></script>
 </head>
 <body>
     <div class="container">
@@ -1104,9 +1105,6 @@
                             <label class="modal-form-label">AMR Status: <span style="color: red;">*</span></label>
                             <select id="hosurStatus" required>
                                 <option value="">-- Select Status --</option>
-                                <option value="Pass">✅ Pass</option>
-                                <option value="Fail">❌ Fail</option>
-                                <option value="Partially Passed">◐ Partially Passed</option>
                             </select>
                         </div>
 
@@ -1119,9 +1117,6 @@
                             <label class="modal-form-label">Impact Category: <span style="color: red;">*</span></label>
                             <select id="hosurImpactCategory" required>
                                 <option value="">-- Select Impact Category --</option>
-                                <option value="Gauges and Fixture">Gauges and Fixture</option>
-                                <option value="Tools">Tools</option>
-                                <option value="Machines">Machines</option>
                             </select>
                         </div>
 
@@ -1144,8 +1139,6 @@
                             <label class="modal-form-label">Alignment with F and T: <span style="color: red;">*</span></label>
                             <select id="hosurAlignmentFT" required>
                                 <option value="">-- Select Alignment --</option>
-                                <option value="Pending">Pending</option>
-                                <option value="Done">Done</option>
                             </select>
                         </div>
                     </div>
@@ -1161,9 +1154,6 @@
                             <label class="modal-form-label">AMR Status: <span style="color: red;">*</span></label>
                             <select id="auricStatus" required>
                                 <option value="">-- Select Status --</option>
-                                <option value="Pass">✅ Pass</option>
-                                <option value="Fail">❌ Fail</option>
-                                <option value="Partially Passed">◐ Partially Passed</option>
                             </select>
                         </div>
 
@@ -1176,9 +1166,6 @@
                             <label class="modal-form-label">Impact Category: <span style="color: red;">*</span></label>
                             <select id="auricImpactCategory" required>
                                 <option value="">-- Select Impact Category --</option>
-                                <option value="Gauges and Fixture">Gauges and Fixture</option>
-                                <option value="Tools">Tools</option>
-                                <option value="Machines">Machines</option>
                             </select>
                         </div>
 
@@ -1201,8 +1188,6 @@
                             <label class="modal-form-label">Alignment with F and T: <span style="color: red;">*</span></label>
                             <select id="auricAlignmentFT" required>
                                 <option value="">-- Select Alignment --</option>
-                                <option value="Pending">Pending</option>
-                                <option value="Done">Done</option>
                             </select>
                         </div>
                     </div>
@@ -1317,6 +1302,9 @@
         }
 
         window.addEventListener('load', function() {
+            if (DFA.blockSupersededEdit()) return;
+            populateFacilityDropdowns('hosur');
+            populateFacilityDropdowns('auric');
             loadCurrentDFA();
             loadAnalysisData();
         });
@@ -1423,7 +1411,7 @@
                 if (!ids.length) return;
                 groups.push({
                     key: `${sec.category}_${i}`,
-                    name: CATEGORY_NAMES[sec.category] || sec.category,
+                    name: DFA.escapeHtml(DFA.optionLabel('amrCategory', sec.category, sec.categoryName || CATEGORY_NAMES[sec.category] || sec.category)),
                     amrIds: sortAmrIdsByStatus(step, ids)
                 });
             });
@@ -1582,8 +1570,7 @@
                     <select class="applicability-select ${applicable === 'Yes' ? 'applicability-yes' : 'applicability-no'}" 
                             onchange="handleApplicabilityChange(${stepNumber}, '${amrId}', this.value)"
                             title="Mark if this AMR has facility impact">
-                        <option value="No" ${applicable === 'No' ? 'selected' : ''}>No</option>
-                        <option value="Yes" ${applicable === 'Yes' ? 'selected' : ''}>Yes</option>
+                        ${DFA.optionsHtml('facilityImpact', applicable)}
                     </select>
                 </td>
                 <td>${facilityDisplay}</td>
@@ -1656,39 +1643,32 @@
             );
         }
 
+        function populateFacilityDropdowns(prefix, saved = {}) {
+            DFA.fillSelect(document.getElementById(prefix + 'Status'), 'facilityStatus', saved.status || '');
+            DFA.fillSelect(document.getElementById(prefix + 'ImpactCategory'), 'impactCategory', saved.impactCategory || '');
+            DFA.fillSelect(document.getElementById(prefix + 'AlignmentFT'), 'alignmentFT', saved.alignmentFT || '');
+        }
+
         function fillFacilityForm(prefix, entry) {
-            const statusEl = document.getElementById(prefix + 'Status');
             let status = entry.status || '';
             if (status === 'NA' || status === 'Not Applicable') status = 'Fail';
             if (status === 'Conditionally Passed') status = 'Partially Passed';
-            statusEl.value = ['Pass', 'Fail', 'Partially Passed'].includes(status) ? status : '';
+            populateFacilityDropdowns(prefix, Object.assign({}, entry, { status }));
             document.getElementById(prefix + 'Tool').value = entry.tool || '';
-            const categoryEl = document.getElementById(prefix + 'ImpactCategory');
-            const category = entry.impactCategory || '';
-            if (category && !Array.from(categoryEl.options).some(o => o.value === category)) {
-                const opt = document.createElement('option');
-                opt.value = category;
-                opt.textContent = category;
-                categoryEl.appendChild(opt);
-            }
-            categoryEl.value = category;
             document.getElementById(prefix + 'ImpactDesc').value = entry.impactDesc || entry.impact || '';
             document.getElementById(prefix + 'CostImpact').value = entry.costImpact || '';
             document.getElementById(prefix + 'MachineCTQ').value = entry.machineCTQ || '';
-            document.getElementById(prefix + 'AlignmentFT').value = entry.alignmentFT || '';
             facilityFormFields(prefix).forEach(function(field) {
                 markFieldInvalid(document.getElementById(field.id), false);
             });
         }
 
         function clearFacilityForm(prefix) {
-            document.getElementById(prefix + 'Status').value = '';
+            populateFacilityDropdowns(prefix);
             document.getElementById(prefix + 'Tool').value = '';
-            document.getElementById(prefix + 'ImpactCategory').value = '';
             document.getElementById(prefix + 'ImpactDesc').value = '';
             document.getElementById(prefix + 'CostImpact').value = '';
             document.getElementById(prefix + 'MachineCTQ').value = '';
-            document.getElementById(prefix + 'AlignmentFT').value = '';
             facilityFormFields(prefix).forEach(function(field) {
                 markFieldInvalid(document.getElementById(field.id), false);
             });
@@ -1756,6 +1736,8 @@
                 item.stepNumber === stepNumber && item.amrId === amrId
             );
 
+            clearFacilityForm('hosur');
+            clearFacilityForm('auric');
             if (existingEntries.length > 0) {
                 if (existingEntries.length === 1) {
                     const entry = existingEntries[0];
