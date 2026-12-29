@@ -1120,7 +1120,7 @@
             .controls-header .btn-home { min-height: 44px; }
         }
 </style>
-    <script src="dfa-shared.js?v=9c5e6f82"></script>
+    <script src="dfa-shared.js?v=42f862fc"></script>
 </head>
 <body>
     <div class="container">
@@ -2962,8 +2962,10 @@
                 inputElement.rows = 3;
             }
             if (field === 'tcNumber') {
-                inputElement.inputMode = 'numeric';
-                inputElement.placeholder = '10-digit TC number';
+                inputElement.inputMode = 'text';
+                inputElement.placeholder = '10 letters or digits';
+                inputElement.spellcheck = false;
+                inputElement.setAttribute('autocapitalize', 'off');
             }
             
             inputElement.value = initial;
