@@ -940,6 +940,10 @@
         .progress-step.active .progress-label,
         .progress-step.active .step-label { color: #0B4F4A !important; }
 
+        .field-error { color: #B91C1C; font-size: 12px; margin-top: 6px; }
+        .field-error:empty { display: none; }
+        .ctq-detail { margin-top: 10px; }
+        .ctq-detail:disabled { background: #EEF2F4; color: #8A97A5; cursor: not-allowed; }
 </style>
     <script src="dfa-shared.js"></script>
 </head>
@@ -994,7 +998,7 @@
                 <p><strong>How it works:</strong> Every AMR from Requirements appears here — Pass, Fail, Conditionally Passed, or any status — grouped by Category/Swimlanes inside each step.</p>
                 <p>1️⃣ For each requirement, choose <strong>Facility Impact?</strong> Yes or No (applicability)</p>
                 <p>2️⃣ If <strong>Yes</strong> → choose facility (HOSUR / AURIC / BOTH) and set status: <strong>Pass / Fail / Partially Passed</strong></p>
-                <p>3️⃣ Also fill Tool, <strong>Impact Category</strong>, <strong>Impact Desc</strong>, Machine CTQ, <strong>Cost Impact</strong>, and <strong>Alignment with F and T</strong> (Pending / Done)</p>
+                <p>3️⃣ Also fill Tool, <strong>Impact Category</strong>, <strong>Impact Desc</strong>, Machine CTQ (Applicable / Not Applicable), <strong>Cost Impact</strong> (a number), and <strong>Alignment with F and T</strong> (Pending / Done)</p>
                 <p>4️⃣ Report layout &amp; scoring stay as previously configured</p>
             </div>
         </div>
@@ -1127,12 +1131,18 @@
 
                         <div class="modal-form-group">
                             <label class="modal-form-label">Cost Impact: <span style="color: red;">*</span></label>
-                            <input type="text" id="hosurCostImpact" placeholder="Enter cost impact..." required>
+                            <input type="text" id="hosurCostImpact" placeholder="e.g. 1500 or 1500.50" inputmode="decimal" autocomplete="off" oninput="onCostInput('hosur')" required aria-label="HOSUR Cost Impact">
+                            <div class="field-error" id="hosurCostImpactError" role="alert"></div>
                         </div>
 
                         <div class="modal-form-group">
                             <label class="modal-form-label">Machine CTQ: <span style="color: red;">*</span></label>
-                            <input type="text" id="hosurMachineCTQ" placeholder="Enter machine CTQ..." required>
+                            <select id="hosurMachineCTQApplicability" onchange="syncMachineCtq('hosur')" required aria-label="HOSUR Machine CTQ applicability">
+                                <option value="">-- Select --</option>
+                                <option value="Applicable">Applicable</option>
+                                <option value="Not Applicable">Not Applicable</option>
+                            </select>
+                            <input type="text" class="ctq-detail" id="hosurMachineCTQ" placeholder="Enter machine CTQ..." disabled aria-label="HOSUR Machine CTQ detail">
                         </div>
 
                         <div class="modal-form-group">
@@ -1176,12 +1186,18 @@
 
                         <div class="modal-form-group">
                             <label class="modal-form-label">Cost Impact: <span style="color: red;">*</span></label>
-                            <input type="text" id="auricCostImpact" placeholder="Enter cost impact..." required>
+                            <input type="text" id="auricCostImpact" placeholder="e.g. 1500 or 1500.50" inputmode="decimal" autocomplete="off" oninput="onCostInput('auric')" required aria-label="AURIC Cost Impact">
+                            <div class="field-error" id="auricCostImpactError" role="alert"></div>
                         </div>
 
                         <div class="modal-form-group">
                             <label class="modal-form-label">Machine CTQ: <span style="color: red;">*</span></label>
-                            <input type="text" id="auricMachineCTQ" placeholder="Enter machine CTQ..." required>
+                            <select id="auricMachineCTQApplicability" onchange="syncMachineCtq('auric')" required aria-label="AURIC Machine CTQ applicability">
+                                <option value="">-- Select --</option>
+                                <option value="Applicable">Applicable</option>
+                                <option value="Not Applicable">Not Applicable</option>
+                            </select>
+                            <input type="text" class="ctq-detail" id="auricMachineCTQ" placeholder="Enter machine CTQ..." disabled aria-label="AURIC Machine CTQ detail">
                         </div>
 
                         <div class="modal-form-group">
@@ -1553,7 +1569,8 @@
                         Tool: ${entry.tool || 'N/A'}<br>
                         Impact Category: ${entry.impactCategory || 'N/A'}<br>
                         Impact Desc: ${entry.impactDesc || entry.impact || 'N/A'}<br>
-                        Cost Impact: ${entry.costImpact || 'N/A'}<br>
+                        Cost Impact: ${DFA.escapeHtml(entry.costImpact || 'N/A')}<br>
+                        Machine CTQ: ${DFA.escapeHtml(DFA.machineCtqText(entry) || 'N/A')}<br>
                         Alignment F&amp;T: ${entry.alignmentFT || 'N/A'}
                     </div>`
                 ).join('');
@@ -1605,7 +1622,8 @@
                 { id: prefix + 'ImpactCategory', label: 'Impact Category' },
                 { id: prefix + 'ImpactDesc', label: 'Impact Desc' },
                 { id: prefix + 'CostImpact', label: 'Cost Impact' },
-                { id: prefix + 'MachineCTQ', label: 'Machine CTQ' },
+                { id: prefix + 'MachineCTQApplicability', label: 'Machine CTQ' },
+                { id: prefix + 'MachineCTQ', label: 'Machine CTQ detail' },
                 { id: prefix + 'AlignmentFT', label: 'Alignment with F and T' }
             ];
         }
@@ -1622,6 +1640,10 @@
             facilityFormFields(prefix).forEach(function(field) {
                 const el = document.getElementById(field.id);
                 const value = el ? String(el.value || '').trim() : '';
+                if (field.id === prefix + 'MachineCTQ' && document.getElementById(prefix + 'MachineCTQApplicability').value !== 'Applicable') {
+                    markFieldInvalid(el, false);
+                    return;
+                }
                 const invalid = !value;
                 markFieldInvalid(el, invalid);
                 if (invalid) {
@@ -1632,6 +1654,14 @@
             if (missing.length) {
                 showToast(`⚠️ ${facilityName}: fill all mandatory fields (${missing.join(', ')})`, true);
                 if (firstInvalid) firstInvalid.focus();
+                return false;
+            }
+            const costEl = document.getElementById(prefix + 'CostImpact');
+            if (costInvalid(prefix)) {
+                markFieldInvalid(costEl, true);
+                showCostMessage(prefix);
+                showToast(`⚠️ ${facilityName}: ${DFA.COST_MESSAGE}`, true);
+                costEl.focus();
                 return false;
             }
             return true;
@@ -1646,9 +1676,68 @@
                 String(entry.impactCategory || '').trim() &&
                 String(entry.impactDesc || entry.impact || '').trim() &&
                 String(entry.costImpact || '').trim() &&
-                String(entry.machineCTQ || '').trim() &&
+                (entry.machineCTQApplicability === 'Not Applicable' || String(entry.machineCTQ || '').trim()) &&
                 String(entry.alignmentFT || '').trim()
             );
+        }
+
+        function costInvalid(prefix) {
+            const el = document.getElementById(prefix + 'CostImpact');
+            const value = el.value.trim();
+            if (!value || DFA.isValidCost(value)) return false;
+            // An untouched legacy non-numeric value is kept as it is.
+            return el.dataset.legacy !== el.value;
+        }
+
+        function showCostMessage(prefix) {
+            const el = document.getElementById(prefix + 'CostImpact');
+            const msg = document.getElementById(prefix + 'CostImpactError');
+            if (costInvalid(prefix)) msg.textContent = DFA.COST_MESSAGE;
+            else if (el.value.trim() && !DFA.isValidCost(el.value)) msg.textContent = 'This saved Cost Impact is not a number. Enter a number if you change it.';
+            else msg.textContent = '';
+        }
+
+        function onCostInput(prefix) {
+            if (costInvalid(prefix)) delete document.getElementById(prefix + 'CostImpact').dataset.legacy;
+            showCostMessage(prefix);
+        }
+
+        function setCostValue(prefix, value) {
+            const el = document.getElementById(prefix + 'CostImpact');
+            el.value = value == null ? '' : String(value);
+            delete el.dataset.legacy;
+            if (el.value.trim() && !DFA.isValidCost(el.value)) el.dataset.legacy = el.value;
+            showCostMessage(prefix);
+        }
+
+        function syncMachineCtq(prefix) {
+            const mode = document.getElementById(prefix + 'MachineCTQApplicability').value;
+            const input = document.getElementById(prefix + 'MachineCTQ');
+            if (mode === 'Applicable') {
+                if (input.disabled && input.dataset.saved) input.value = input.dataset.saved;
+                input.disabled = false;
+                input.required = true;
+                input.placeholder = 'Enter machine CTQ...';
+            } else {
+                if (!input.disabled) input.dataset.saved = input.value;
+                input.value = '';
+                input.disabled = true;
+                input.required = false;
+                input.placeholder = mode === 'Not Applicable' ? 'Not applicable' : 'Select Applicable to enter details';
+                markFieldInvalid(input, false);
+            }
+        }
+
+        function setMachineCtq(prefix, entry) {
+            const detail = (entry && entry.machineCTQ) || '';
+            const mode = (entry && entry.machineCTQApplicability) || (String(detail).trim() ? 'Applicable' : '');
+            const input = document.getElementById(prefix + 'MachineCTQ');
+            delete input.dataset.saved;
+            input.value = '';
+            input.disabled = true;
+            if (mode === 'Applicable') input.dataset.saved = detail;
+            document.getElementById(prefix + 'MachineCTQApplicability').value = mode;
+            syncMachineCtq(prefix);
         }
 
         function populateFacilityDropdowns(prefix, saved = {}) {
@@ -1664,8 +1753,8 @@
             populateFacilityDropdowns(prefix, Object.assign({}, entry, { status }));
             document.getElementById(prefix + 'Tool').value = entry.tool || '';
             document.getElementById(prefix + 'ImpactDesc').value = entry.impactDesc || entry.impact || '';
-            document.getElementById(prefix + 'CostImpact').value = entry.costImpact || '';
-            document.getElementById(prefix + 'MachineCTQ').value = entry.machineCTQ || '';
+            setCostValue(prefix, entry.costImpact);
+            setMachineCtq(prefix, entry);
             facilityFormFields(prefix).forEach(function(field) {
                 markFieldInvalid(document.getElementById(field.id), false);
             });
@@ -1675,8 +1764,8 @@
             populateFacilityDropdowns(prefix);
             document.getElementById(prefix + 'Tool').value = '';
             document.getElementById(prefix + 'ImpactDesc').value = '';
-            document.getElementById(prefix + 'CostImpact').value = '';
-            document.getElementById(prefix + 'MachineCTQ').value = '';
+            setCostValue(prefix, '');
+            setMachineCtq(prefix, null);
             facilityFormFields(prefix).forEach(function(field) {
                 markFieldInvalid(document.getElementById(field.id), false);
             });
@@ -1694,8 +1783,10 @@
                 impactCategory: document.getElementById(prefix + 'ImpactCategory').value,
                 impactDesc: impactDesc,
                 impact: impactDesc, // backward compatible with older report fields
-                machineCTQ: document.getElementById(prefix + 'MachineCTQ').value,
-                costImpact: document.getElementById(prefix + 'CostImpact').value,
+                machineCTQApplicability: document.getElementById(prefix + 'MachineCTQApplicability').value,
+                machineCTQ: document.getElementById(prefix + 'MachineCTQApplicability').value === 'Applicable'
+                    ? document.getElementById(prefix + 'MachineCTQ').value : '',
+                costImpact: document.getElementById(prefix + 'CostImpact').value.trim(),
                 alignmentFT: document.getElementById(prefix + 'AlignmentFT').value,
                 sectionKey: `Step ${stepNumber}`,
                 stepKey: `Step ${stepNumber}`,
@@ -1955,7 +2046,7 @@
             
             analysisData.forEach((item) => {
                 const requirement = getAMRRequirementText(item.amrId);
-                csv += `"Step ${item.stepNumber}","${item.amrId}","${requirement}","${item.applicable}","${item.facility || ''}","${item.status || ''}","${item.tool || ''}","${(item.impact || '').replace(/"/g, '""')}","${(item.machineCTQ || '').replace(/"/g, '""')}","${(item.costImpact || '').replace(/"/g, '""')}","${item.alignmentFT || ''}"\n`;
+                csv += `"Step ${item.stepNumber}","${item.amrId}","${requirement}","${item.applicable}","${item.facility || ''}","${item.status || ''}","${item.tool || ''}","${(item.impact || '').replace(/"/g, '""')}","${DFA.machineCtqText(item).replace(/"/g, '""')}","${(item.costImpact || '').replace(/"/g, '""')}","${item.alignmentFT || ''}"\n`;
             });
 
             impactChoices.forEach((c) => {

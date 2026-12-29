@@ -2008,8 +2008,8 @@
                         <td>${item.tool || '-'}</td>
                         <td style="font-size: 0.8rem;">${item.impactCategory || '-'}</td>
                         <td style="font-size: 0.8rem;">${item.impactDesc || item.impact || '-'}</td>
-                        <td style="font-size: 0.8rem;">${item.costImpact || '-'}</td>
-                        <td style="font-size: 0.8rem;">${item.machineCTQ || '-'}</td>
+                        <td style="font-size: 0.8rem;">${DFA.escapeHtml(item.costImpact || '-')}</td>
+                        <td style="font-size: 0.8rem;">${DFA.escapeHtml(DFA.machineCtqText(item) || '-')}</td>
                         <td style="font-size: 0.8rem;">${item.alignmentFT || '-'}</td>
                     </tr>
                 `;
@@ -2555,7 +2555,7 @@
                                 `Impact Category: ${item.impactCategory || '-'}`,
                                 `Impact Desc: ${item.impactDesc || item.impact || '-'}`,
                                 `Cost Impact: ${item.costImpact || '-'}`,
-                                `Machine CTQ: ${item.machineCTQ || '-'}`,
+                                `Machine CTQ: ${DFA.machineCtqText(item) || '-'}`,
                                 `Alignment F&T: ${item.alignmentFT || '-'}`
                             ].join('\n');
                             return [

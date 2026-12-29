@@ -523,6 +523,22 @@
         return /^\d{10}$/.test(String(value == null ? '' : value));
     }
 
+    /* ---------------- Facility fields ---------------- */
+
+    const COST_MESSAGE = 'Cost Impact must be a number (digits with an optional decimal point, e.g. 1500 or 1500.50).';
+
+    function isValidCost(value) {
+        return /^\d+(\.\d+)?$/.test(String(value == null ? '' : value).trim());
+    }
+
+    function machineCtqText(entry) {
+        if (!entry) return '';
+        const detail = String(entry.machineCTQ || '').trim();
+        if (entry.machineCTQApplicability === 'Not Applicable') return 'Not Applicable';
+        if (entry.machineCTQApplicability === 'Applicable') return detail ? `Applicable: ${detail}` : 'Applicable';
+        return detail;
+    }
+
     migrateLegacyIds();
     loadAllOptions();
 
@@ -532,6 +548,7 @@
         hasAdminPasscode, setAdminPasscode, unlockAdmin, isAdmin, lockAdmin, deleteAllDFAs,
         getAllDFAs, parseId, baseOf, revOf, versionNumberOf, makeId, newBase,
         revisionsOf, latestOf, latestRevisions, isSuperseded, blockSupersededEdit,
-        TC_MESSAGE, isValidTc
+        TC_MESSAGE, isValidTc,
+        COST_MESSAGE, isValidCost, machineCtqText
     };
 })(window);
