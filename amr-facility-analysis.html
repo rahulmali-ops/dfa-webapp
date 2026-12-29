@@ -1211,6 +1211,7 @@
     <script>
         let currentDFA = null;
         let analysisData = [];
+        let impactChoices = [];
         let currentEditingRow = null;
 
         const AMR_REQUIREMENTS_DATABASE = {
@@ -1342,6 +1343,8 @@
                 analysisData = [];
             }
 
+            impactChoices = (currentDFA.facilityImpactChoices || []).slice();
+
             renderStepWise();
             updateOverallStats();
         }
@@ -1408,7 +1411,6 @@
             (step.categorySections || []).forEach((sec, i) => {
                 if (!sec || !sec.category) return;
                 const ids = (sec.selectedAMRs || []).slice();
-                if (!ids.length) return;
                 groups.push({
                     key: `${sec.category}_${i}`,
                     name: DFA.escapeHtml(DFA.optionLabel('amrCategory', sec.category, sec.categoryName || CATEGORY_NAMES[sec.category] || sec.category)),
@@ -1500,6 +1502,10 @@
 
             groups.forEach(group => {
                 const tbodyId = `step_${step.number}_${group.key}_tbody`;
+                if (!group.amrIds.length) {
+                    const empty = document.getElementById(tbodyId);
+                    if (empty) empty.innerHTML = '<tr><td colspan="7">No AMR rules are defined for this category.</td></tr>';
+                }
                 group.amrIds.forEach((amrId, index) => {
                     renderAMRRow(step.number, amrId, index, tbodyId);
                 });
@@ -1521,7 +1527,8 @@
             );
 
             const hasData = existingEntries.length > 0;
-            const applicable = hasData ? 'Yes' : 'No';
+            const choice = impactChoices.find(c => c.stepNumber === stepNumber && c.amrId === amrId);
+            const applicable = hasData ? 'Yes' : (choice ? choice.value : 'No');
 
             let facilityDisplay = '-';
             if (existingEntries.length === 1) {
@@ -1533,7 +1540,7 @@
             let statusDisplay = '-';
             if (existingEntries.length > 0) {
                 statusDisplay = existingEntries.map(entry => 
-                    `<div style="margin-bottom: 4px;"><strong>${entry.facility}:</strong> <span style="padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: ${getStatusColor(entry.status)};">${entry.status}</span></div>`
+                    `<div style="margin-bottom: 4px;"><strong>${entry.facility}:</strong> <span style="padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: ${getStatusColor(entry.status)};">${DFA.escapeHtml(DFA.displayValue('facilityStatus', entry.status))}</span></div>`
                 ).join('');
             }
 
@@ -1564,7 +1571,7 @@
                     <div style="margin-top: 6px; font-size: 11px; color: #5C6B7A;">Priority ${priority} · Weightage ${weightage} · Rule value ${priority !== '-' && weightage !== '-' ? (priority * weightage) : '-'}</div>
                 </td>
                 <td style="font-size: 11px;">
-                    <span style="padding: 4px 8px; border-radius: 4px; font-weight: 600; background: ${getStatusColor(amrStatus)};">${amrStatus}</span>
+                    <span style="padding: 4px 8px; border-radius: 4px; font-weight: 600; background: ${getStatusColor(amrStatus)};">${DFA.escapeHtml(DFA.displayValue('amrStatus', amrStatus))}</span>
                 </td>
                 <td>
                     <select class="applicability-select ${applicable === 'Yes' ? 'applicability-yes' : 'applicability-no'}" 
@@ -1707,6 +1714,7 @@
                 analysisData = analysisData.filter(item => 
                     !(item.stepNumber === stepNumber && item.amrId === amrId)
                 );
+                setImpactChoice(stepNumber, amrId, applicable);
                 const row = document.getElementById(`row_${stepNumber}_${amrId}`);
                 if (row) {
                     const tbodyId = row.dataset.tbodyId;
@@ -1716,6 +1724,22 @@
                 }
                 updateOverallStats();
             }
+        }
+
+        function setImpactChoice(stepNumber, amrId, value) {
+            impactChoices = impactChoices.filter(c => !(c.stepNumber === stepNumber && c.amrId === amrId));
+            if (value && value !== 'No' && value !== 'Yes') {
+                impactChoices.push({ stepNumber, amrId, value, label: DFA.displayValue('facilityImpact', value) });
+            }
+        }
+
+        function refreshAMRRow(stepNumber, amrId) {
+            const row = document.getElementById(`row_${stepNumber}_${amrId}`);
+            if (!row) return;
+            const tbodyId = row.dataset.tbodyId;
+            const rowIndex = parseInt(row.dataset.rowIndex || '0', 10);
+            row.remove();
+            renderAMRRow(stepNumber, amrId, rowIndex, tbodyId);
         }
 
         function openFacilityModal(stepNumber, amrId) {
@@ -1799,7 +1823,9 @@
                     item.stepNumber === stepNumber && item.amrId === amrId
                 );
                 
-                if (existingData.length === 0) {
+                if (existingData.length === 0 && impactChoices.some(c => c.stepNumber === stepNumber && c.amrId === amrId)) {
+                    refreshAMRRow(stepNumber, amrId);
+                } else if (existingData.length === 0) {
                     const row = document.getElementById(`row_${stepNumber}_${amrId}`);
                     if (row) {
                         const select = row.querySelector('.applicability-select');
@@ -1832,6 +1858,7 @@
 
             const { stepNumber, amrId } = currentEditingRow;
 
+            setImpactChoice(stepNumber, amrId, '');
             // Remove existing entries for this AMR
             analysisData = analysisData.filter(item => 
                 !(item.stepNumber === stepNumber && item.amrId === amrId)
@@ -1896,6 +1923,10 @@
 
         function saveAnalysis() {
             currentDFA.facilityAnalysis = analysisData;
+            const steps = (currentDFA.amr && currentDFA.amr.steps) || [];
+            impactChoices = impactChoices.filter(c => steps.some(s =>
+                s.number === c.stepNumber && getStepCategoryGroups(s).some(g => g.amrIds.includes(c.amrId))));
+            currentDFA.facilityImpactChoices = impactChoices;
             currentDFA.metadata.lastUpdated = new Date().toISOString();
             currentDFA.metadata.currentStep = 5;
             if (!currentDFA.metadata.completedSteps.includes(4)) {
@@ -1912,7 +1943,7 @@
         }
 
         function exportToExcel() {
-            if (analysisData.length === 0) {
+            if (analysisData.length === 0 && impactChoices.length === 0) {
                 showToast('⚠️ No data to export!', true);
                 return;
             }
@@ -1924,6 +1955,11 @@
             analysisData.forEach((item) => {
                 const requirement = getAMRRequirementText(item.amrId);
                 csv += `"Step ${item.stepNumber}","${item.amrId}","${requirement}","${item.applicable}","${item.facility || ''}","${item.status || ''}","${item.tool || ''}","${(item.impact || '').replace(/"/g, '""')}","${(item.machineCTQ || '').replace(/"/g, '""')}","${(item.costImpact || '').replace(/"/g, '""')}","${item.alignmentFT || ''}"\n`;
+            });
+
+            impactChoices.forEach((c) => {
+                const esc = (v) => String(v).replace(/"/g, '""');
+                csv += `"Step ${c.stepNumber}","${c.amrId}","${esc(getAMRRequirementText(c.amrId))}","${esc(DFA.optionLabel('facilityImpact', c.value, c.label || c.value))}","","","","","","",""\n`;
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

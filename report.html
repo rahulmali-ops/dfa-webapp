@@ -1480,6 +1480,9 @@
             if (data.facilityAnalysis && data.facilityAnalysis.length > 0) {
                 fragment.appendChild(createFacilityAnalysisSection(data.facilityAnalysis));
             }
+            if (data.facilityImpactChoices && data.facilityImpactChoices.length > 0) {
+                fragment.appendChild(createImpactChoicesSection(data.facilityImpactChoices));
+            }
 
             // Score last (matches PDF order)
             fragment.appendChild(createScoreSection(data));
@@ -1793,7 +1796,7 @@
                 
                 step.commonPointsAMRs.forEach(amrId => {
                     const amrDetails = getAMRDetails(amrId);
-                    const st = (step.amrStatuses && step.amrStatuses[amrId]) || '—';
+                    const st = DFA.escapeHtml(DFA.displayValue('amrStatus', (step.amrStatuses && step.amrStatuses[amrId]) || '—'));
                     html += `
                         <div class="amr-requirement-item">
                             <div class="amr-requirement-id">${amrDetails.id} (Priority: ${amrDetails.priority}, Weightage: ${amrDetails.weightage}) · <strong>${st}</strong></div>
@@ -1807,16 +1810,18 @@
 
             if (step.categorySections && step.categorySections.length > 0) {
                 step.categorySections.forEach((section, idx) => {
-                    if (section.selectedAMRs && section.selectedAMRs.length > 0) {
+                    if (section.category || (section.selectedAMRs && section.selectedAMRs.length > 0)) {
+                        const amrIds = section.selectedAMRs || [];
                         const categoryName = DFA.escapeHtml(getCategoryName(section.category, section.categoryName));
                         html += `
                             <div class="amr-section-card">
-                                <div class="amr-section-title">📂 ${categoryName} (${section.selectedAMRs.length} AMRs)</div>
+                                <div class="amr-section-title">📂 ${categoryName} (${amrIds.length} AMRs)</div>
+                                ${amrIds.length ? '' : '<div class="amr-requirement-item">No AMR rules are defined for this category.</div>'}
                         `;
                         
-                        section.selectedAMRs.forEach(amrId => {
+                        amrIds.forEach(amrId => {
                             const amrDetails = getAMRDetails(amrId);
-                            const st = (step.amrStatuses && step.amrStatuses[amrId]) || '—';
+                            const st = DFA.escapeHtml(DFA.displayValue('amrStatus', (step.amrStatuses && step.amrStatuses[amrId]) || '—'));
                             html += `
                                 <div class="amr-requirement-item">
                                     <div class="amr-requirement-id">${amrDetails.id} (Priority: ${amrDetails.priority}, Weightage: ${amrDetails.weightage}) · <strong>${st}</strong></div>
@@ -1921,6 +1926,32 @@
             return section;
         }
 
+        function impactChoiceLabel(choice) {
+            return DFA.optionLabel('facilityImpact', choice.value, choice.label || choice.value);
+        }
+
+        function createImpactChoicesSection(choices) {
+            const section = document.createElement('div');
+            section.className = 'report-section';
+            section.id = 'impactChoicesSection';
+            section.innerHTML = `
+                <h2 class="section-title">
+                    <span class="section-icon">🏭</span>
+                    Other Facility Impact Selections (${choices.length})
+                </h2>
+                <table class="facility-table">
+                    <thead><tr><th>Step</th><th>AMR ID</th><th>AMR Requirement</th><th>Facility Impact</th></tr></thead>
+                    <tbody>
+                        ${choices.map(c => {
+                            const d = getAMRDetails(c.amrId);
+                            return `<tr><td>${DFA.escapeHtml(c.stepNumber)}</td><td>${DFA.escapeHtml(d.id)}</td><td style="font-size: 0.85rem;">${DFA.escapeHtml(d.requirement || '')}</td><td><strong>${DFA.escapeHtml(impactChoiceLabel(c))}</strong></td></tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+            return section;
+        }
+
         function createFacilitySectionCard(sectionKey, items) {
             const card = document.createElement('div');
             card.className = 'facility-section-card';
@@ -1971,7 +2002,7 @@
                         <td style="font-size: 0.85rem; line-height: 1.4;">${amrDetails.id}: ${amrDetails.requirement}</td>
                         <td>
                             <span style="padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600; ${statusStyle}">
-                                ${item.status}
+                                ${DFA.escapeHtml(DFA.displayValue('facilityStatus', item.status))}
                             </span>
                         </td>
                         <td>${item.tool || '-'}</td>
@@ -2277,7 +2308,7 @@
 
                 const amrStatusOf = (step, amrId) => {
                     if (!step || !step.amrStatuses) return '-';
-                    return step.amrStatuses[amrId] || step.amrStatuses[resolveAmrId(amrId)] || '-';
+                    return DFA.displayValue('amrStatus', step.amrStatuses[amrId] || step.amrStatuses[resolveAmrId(amrId)] || '-');
                 };
 
                 // ===== COVER =====
@@ -2460,7 +2491,10 @@
                         }
 
                         (step.categorySections || []).forEach(section => {
-                            if (!section.selectedAMRs?.length) return;
+                            if (!section.selectedAMRs?.length) {
+                                if (section.category) drawSubhead(`${getCategoryName(section.category, section.categoryName)} (0)`);
+                                return;
+                            }
                             drawSubhead(`${getCategoryName(section.category, section.categoryName)} (${section.selectedAMRs.length})`);
                             const rows = section.selectedAMRs.map((amrId, idx) => {
                                 const d = getAMRDetails(amrId);
@@ -2528,12 +2562,17 @@
                                 String(index + 1),
                                 item.facility || '-',
                                 amrBlock,
-                                item.status || '-',
+                                DFA.displayValue('facilityStatus', item.status) || '-',
                                 details
                             ];
                         });
                         drawFacilityTable(rows);
                     }
+                }
+
+                if (dfaData.facilityImpactChoices?.length) {
+                    drawSectionBanner('Other Facility Impact Selections');
+                    drawKvGrid(dfaData.facilityImpactChoices.map(c => [`Step ${c.stepNumber} · ${c.amrId}`, impactChoiceLabel(c)]));
                 }
 
                 // ===== 6. SCORE (last) =====

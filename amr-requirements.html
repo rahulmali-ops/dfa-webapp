@@ -1366,7 +1366,10 @@
             Object.values(step.amrStatuses || {}).forEach(s => { if (counts[s] != null) counts[s]++; });
             const el = document.getElementById(`${stepId}_status_summary`);
             if (el) {
-                el.textContent = `Fail: ${counts.Fail} · Conditionally Passed: ${counts['Conditionally Passed']} · Pass: ${counts.Pass} · N/A: ${counts.NA} · Total: ${step.allSelectedAMRs.length}`;
+                const custom = {};
+            Object.values(step.amrStatuses || {}).forEach(s => { if (s && !Object.prototype.hasOwnProperty.call(counts, s)) custom[s] = (custom[s] || 0) + 1; });
+            const customText = Object.entries(custom).map(([s, n]) => ` · ${DFA.displayValue('amrStatus', s)}: ${n}`).join('');
+            el.textContent = `Fail: ${counts.Fail} · Conditionally Passed: ${counts['Conditionally Passed']} · Pass: ${counts.Pass} · N/A: ${counts.NA}${customText} · Total: ${step.allSelectedAMRs.length}`;
             }
             const total = document.getElementById(`${stepId}_total_count`);
             if (total) total.textContent = step.allSelectedAMRs.length;

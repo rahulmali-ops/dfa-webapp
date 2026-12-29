@@ -87,7 +87,7 @@
             key: 'facilityImpact',
             label: 'Facility Impact?',
             usedOn: 'AMR Facility Analysis',
-            note: 'Only Yes opens the facility details form. Other choices are treated as no facility impact.',
+            note: 'Only Yes opens the facility details form. Other choices are saved and shown in the report as selections without facility details.',
             keepValue: true,
             locked: ['No', 'Yes'],
             defaults: plain(['No', 'Yes'])
@@ -177,6 +177,16 @@
     function optionLabel(key, value, fallback) {
         const found = getOptions(key).find((o) => o.value === String(value));
         return found ? found.label : (fallback != null ? fallback : value);
+    }
+
+    // Text for read-only views: reflects an admin rename of a built-in option.
+    function displayValue(key, value) {
+        if (value == null || value === '') return '';
+        const def = getDropdown(key);
+        const found = getOptions(key).find((o) => o.value === String(value));
+        if (!found) return String(value);
+        const builtin = def && def.defaults.find((o) => o.value === found.value);
+        return builtin && builtin.label === found.label ? String(value) : found.label;
     }
 
     function optionsWithSaved(key, saved, savedLabel) {
@@ -518,7 +528,7 @@
 
     global.DFA = {
         readJSON, writeJSON, escapeHtml,
-        DROPDOWNS, getDropdown, getOptions, saveOptions, optionLabel, optionsWithSaved, optionsHtml, fillSelect,
+        DROPDOWNS, getDropdown, getOptions, saveOptions, optionLabel, displayValue, optionsWithSaved, optionsHtml, fillSelect,
         hasAdminPasscode, setAdminPasscode, unlockAdmin, isAdmin, lockAdmin, deleteAllDFAs,
         getAllDFAs, parseId, baseOf, revOf, versionNumberOf, makeId, newBase,
         revisionsOf, latestOf, latestRevisions, isSuperseded, blockSupersededEdit,
