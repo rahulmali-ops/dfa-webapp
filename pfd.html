@@ -1194,6 +1194,11 @@
         .image-dropzone img[hidden] { display: none; }
         .image-drop-error { color: #B91C1C; font-size: .88rem; margin: -4px 0 10px; }
         .image-drop-error:empty { display: none; }
+        .step-text, .preview-text, .reshuffle-text { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+        .pfd-card-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: #0B4F4A; line-height: 1.35; margin: 0 0 4px; }
+        .pfd-card-desc { font-size: 0.92em; font-weight: 400; color: #44525F; line-height: 1.5; }
+        .pfd-card-desc.empty { color: #8A97A5; font-style: italic; }
+        .pfd-no-image { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 10px; color: #8A97A5; background: #F4F6F8; }
 </style>
     <script src="dfa-shared.js"></script>
 </head>
@@ -1655,6 +1660,17 @@
             }
         }
 
+        function stepImageHtml(step, stepName, cls) {
+            return step.image
+                ? `<img src="${step.image}" alt="${DFA.escapeHtml(stepName)}" class="${cls}" loading="lazy">`
+                : `<div class="${cls} pfd-no-image">No image</div>`;
+        }
+
+        function stepTextHtml(step, stepName) {
+            const desc = String(step.text || '').trim();
+            return `<div class="pfd-card-name">${DFA.escapeHtml(stepName)}</div><div class="pfd-card-desc${desc ? '' : ' empty'}">${desc ? DFA.escapeHtml(desc) : 'No description'}</div>`;
+        }
+
         function getStepName(step) {
             if (!step) return '';
             return String(step.name || step.stepName || '').trim();
@@ -1758,10 +1774,9 @@
                         </button>
                     </div>
                     <div class="step-content">
-                        <img src="${step.image}" alt="${stepName}" class="step-image" loading="lazy">
+                        ${stepImageHtml(step, stepName, 'step-image')}
                         <div class="step-text">
-                            <div style="font-weight:700;color:#0B4F4A;margin-bottom:6px;font-family:'Space Grotesk',sans-serif;">${stepName}</div>
-                            <div>${step.text || ''}</div>
+                            ${stepTextHtml(step, stepName)}
                         </div>
                     </div>
                 `;
@@ -1836,10 +1851,9 @@
                 const stepName = getStepName(step) || `Step ${index + 1}`;
                 item.innerHTML = `
                     <div class="preview-number">${index + 1}</div>
-                    <img src="${step.image}" alt="${stepName}" class="preview-image" loading="lazy">
+                    ${stepImageHtml(step, stepName, 'preview-image')}
                     <div class="preview-text">
-                        <div style="font-weight:700;margin-bottom:4px;">${stepName}</div>
-                        <div>${step.text || ''}</div>
+                        ${stepTextHtml(step, stepName)}
                     </div>
                 `;
                 showcaseList.appendChild(item);
@@ -1881,10 +1895,9 @@
                 item.innerHTML = `
                     <div class="reshuffle-number">${index + 1}</div>
                     <div class="reshuffle-content">
-                        <img src="${step.image}" alt="${stepName}" class="reshuffle-image" loading="lazy">
+                        ${stepImageHtml(step, stepName, 'reshuffle-image')}
                         <div class="reshuffle-text">
-                            <div style="font-weight:700;margin-bottom:4px;">${stepName}</div>
-                            <div>${step.text || ''}</div>
+                            ${stepTextHtml(step, stepName)}
                         </div>
                     </div>
                     <div class="reshuffle-handle" title="Drag to reorder">⋮⋮</div>

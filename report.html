@@ -398,57 +398,101 @@
 
         .pfd-flow {
             display: flex;
-            gap: 15px;
-            align-items: center;
+            gap: 12px;
+            align-items: stretch;
             justify-content: flex-start;
-            min-width: min-content;
+            width: max-content;
         }
 
         .pfd-step {
             flex: 0 0 auto;
             display: flex;
             flex-direction: column;
-            width: 220px;
+            gap: 14px;
+            width: 240px;
         }
 
         .pfd-step-text {
-            padding: 10px;
-            font-size: 0.9rem;
-            background: #f5f5f5;
-            border: 1px solid #999;
-            text-align: center;
-            min-height: 50px;
+            flex: 1 0 auto;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            word-wrap: break-word;
-            border-radius: 4px;
-            margin-bottom: 10px;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 8px;
+            margin: 0;
+            padding: 16px 18px;
+            text-align: left;
+            background: #F4F6F8;
+            border: 1px solid #B8C4CF;
+            border-radius: 10px;
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+        }
+
+        .pfd-step-index {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #147A72;
+            line-height: 1.2;
+        }
+
+        .pfd-step-name {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0B4F4A;
+            line-height: 1.35;
+            margin: 0;
+        }
+
+        .pfd-step-desc {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #44525F;
+            line-height: 1.55;
+            margin: 0;
+            white-space: pre-line;
+        }
+
+        .pfd-step-desc.empty {
+            color: #8A97A5;
+            font-style: italic;
         }
 
         .pfd-step-image {
-            border: 1px solid #999;
-            border-radius: 4px;
+            flex: 0 0 auto;
+            border: 1px solid #B8C4CF;
+            border-radius: 10px;
             overflow: hidden;
-            background: #f0f0f0;
-            width: 220px;
-            height: 280px;
+            background: #F4F6F8;
+            width: 100%;
+            height: 240px;
+            box-sizing: border-box;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .pfd-step-image img {
-            max-width: 100%;
-            max-height: 100%;
+            width: 100%;
+            height: 100%;
             object-fit: contain;
+            display: block;
+        }
+
+        .pfd-step-image span {
+            font-size: 0.85rem;
+            color: #8A97A5;
         }
 
         .pfd-arrow {
             flex: 0 0 auto;
-            width: 36px;
-            height: 36px;
-            margin: 0 8px;
+            align-self: flex-end;
+            width: 32px;
+            height: 32px;
+            margin: 0 0 104px;
             position: relative;
             display: flex;
             align-items: center;
@@ -996,7 +1040,7 @@
         .facility-table th { padding: 14px 16px !important; line-height: 1.35 !important; }
         .facility-table td { padding: 14px 16px !important; line-height: 1.45 !important; vertical-align: top !important; }
         .pfd-flow-container { padding: 24px !important; margin-top: 12px !important; border-radius: 10px !important; border: 1px solid #D3DBE3 !important; }
-        .pfd-step-text { padding: 14px !important; min-height: 56px !important; margin-bottom: 12px !important; border-radius: 8px !important; line-height: 1.45 !important; }
+        .info-item:has(.pfd-flow-container) { min-width: 0; }
         .btn {
             border-radius: 10px !important;
             font-family: 'DM Sans', sans-serif;
@@ -1040,6 +1084,15 @@
         .revision-switcher { display: none; align-items: center; gap: 6px; font-size: .88rem; font-weight: 600; }
         .revision-switcher select { padding: 7px 9px; border: 1px solid #B8C4CF; border-radius: 8px; font: inherit; background: #fff; }
         .edit-error { color: #B91C1C; font-size: .82rem; margin-top: 6px; font-weight: 600; }
+        @media (max-width: 640px) {
+            .info-item:has(.pfd-flow-container) { padding: 12px !important; }
+            .pfd-flow-container { padding: 12px !important; overflow-x: visible; }
+            .pfd-flow { flex-direction: column; width: 100%; gap: 8px; }
+            .pfd-step { width: 100%; gap: 12px; }
+            .pfd-step-text { padding: 14px 16px; }
+            .pfd-step-image { height: 220px; }
+            .pfd-arrow { align-self: center; margin: 0; transform: rotate(90deg); }
+        }
 </style>
     <script src="dfa-shared.js"></script>
 </head>
@@ -1713,16 +1766,17 @@
             let processFlowHTML = '';
             if (pfdData.processSteps && pfdData.processSteps.length > 0) {
                 const stepsHTML = pfdData.processSteps.map((step, index) => {
-                    const stepName = String(step.name || step.stepName || '').trim() || `Step ${index + 1}`;
-                    const stepDesc = step.text || 'No description';
+                    const stepName = DFA.escapeHtml(String(step.name || step.stepName || '').trim() || `Step ${index + 1}`);
+                    const stepDesc = String(step.text || '').trim();
                     return `
                     <div class="pfd-step">
                         <div class="pfd-step-text">
-                            <div style="font-weight:700;color:#0B4F4A;margin-bottom:6px;font-family:'Space Grotesk',sans-serif;">${stepName}</div>
-                            <div>${stepDesc}</div>
+                            <div class="pfd-step-index">Step ${index + 1}</div>
+                            <div class="pfd-step-name">${stepName}</div>
+                            <p class="pfd-step-desc${stepDesc ? '' : ' empty'}">${stepDesc ? DFA.escapeHtml(stepDesc) : 'No description'}</p>
                         </div>
                         <div class="pfd-step-image">
-                            <img src="${step.image}" alt="${stepName}" loading="lazy">
+                            ${step.image ? `<img src="${step.image}" alt="${stepName}" loading="lazy">` : '<span>No image</span>'}
                         </div>
                     </div>
                     ${index < pfdData.processSteps.length - 1 ? '<div class="pfd-arrow" aria-hidden="true"></div>' : ''}
@@ -2390,17 +2444,25 @@
                         const step = dfaData.pfd.processSteps[i];
                         updateProgress(28 + ((i + 1) / dfaData.pfd.processSteps.length) * 12, `PFD step ${i + 1}...`);
 
+                        const pad = 6;
+                        const innerW = contentWidth - pad * 2;
                         const dims = step.image ? await loadImageSize(step.image) : null;
-                        const fitted = fitImageToWidth(dims?.w, dims?.h, maxImgW, maxImgH);
+                        const fitted = fitImageToWidth(dims?.w, dims?.h, Math.min(maxImgW, innerW), maxImgH);
                         const stepName = String(step.name || step.stepName || '').trim() || `Step ${i + 1}`;
-                        const titleLine = `Step ${i + 1}  |  ${stepName}`;
-                        const titleLines = doc.splitTextToSize(titleLine, contentWidth - 14);
-                        const descLines = doc.splitTextToSize(step.text || 'No description', contentWidth - 14);
-                        const titleH = Math.max(titleLines.length * 4.6, 4.6);
-                        const textH = Math.max(descLines.length * 4.2, 4.2);
-                        const pad = 5.5;
-                        const imgBlockH = step.image ? fitted.h : 10;
-                        const blockH = pad + titleH + 3 + textH + 4 + imgBlockH + pad + 2;
+                        const stepDesc = String(step.text || '').trim();
+                        const titleLH = 4.8;
+                        const descLH = 4.3;
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(10.5);
+                        const titleLines = doc.splitTextToSize(stepName, innerW);
+                        doc.setFont('helvetica', stepDesc ? 'normal' : 'italic');
+                        doc.setFontSize(9);
+                        const descLines = doc.splitTextToSize(stepDesc || 'No description', innerW);
+                        const labelH = 5;
+                        const titleH = titleLines.length * titleLH;
+                        const textH = descLines.length * descLH;
+                        const imgBlockH = step.image ? fitted.h : 12;
+                        const blockH = pad + labelH + titleH + 2 + textH + 4 + imgBlockH + pad;
 
                         if (yPos + Math.min(blockH, 40) > pageHeight - footerSafe) {
                             doc.addPage();
@@ -2417,32 +2479,49 @@
                         doc.setLineWidth(0.3);
                         doc.roundedRect(margin, cardY, contentWidth, blockH, 2, 2, 'FD');
 
+                        const tx = margin + pad;
+                        let ty = cardY + pad;
                         doc.setFont('helvetica', 'bold');
-                        doc.setFontSize(10);
+                        doc.setFontSize(8);
+                        doc.setTextColor(...tealMid);
+                        doc.text(`STEP ${i + 1}`, tx, ty + 3);
+                        ty += labelH;
+
+                        doc.setFontSize(10.5);
                         doc.setTextColor(...teal);
-                        doc.text(titleLines, margin + pad, cardY + 7.5);
+                        titleLines.forEach((l, n) => doc.text(l, tx, ty + 3.6 + n * titleLH));
+                        ty += titleH + 2;
 
-                        doc.setFont('helvetica', 'normal');
-                        doc.setFontSize(8.5);
-                        doc.setTextColor(...slate);
-                        doc.text(descLines, margin + pad, cardY + 7.5 + titleH + 1.5);
+                        doc.setFont('helvetica', stepDesc ? 'normal' : 'italic');
+                        doc.setFontSize(9);
+                        doc.setTextColor(...(stepDesc ? slate : muted));
+                        descLines.forEach((l, n) => doc.text(l, tx, ty + 3.1 + n * descLH));
+                        const imgY = ty + textH + 4;
 
-                        const imgY = cardY + 7.5 + titleH + 1.5 + textH + 2.5;
+                        const drawImgNote = (note) => {
+                            doc.setDrawColor(...line);
+                            doc.setFillColor(255, 255, 255);
+                            doc.setLineWidth(0.3);
+                            doc.roundedRect(tx, imgY, innerW, imgBlockH, 1.5, 1.5, 'FD');
+                            doc.setFont('helvetica', 'normal');
+                            doc.setFontSize(8.5);
+                            doc.setTextColor(...muted);
+                            doc.text(note, tx + innerW / 2, imgY + imgBlockH / 2 + 1.2, { align: 'center' });
+                        };
                         try {
-                            if (step.image) {
+                            if (step.image && dims) {
                                 const fmt = getImageFormat(step.image);
-                                const xOff = margin + (contentWidth - fitted.w) / 2;
-                                doc.addImage(step.image, fmt || 'JPEG', xOff, imgY, fitted.w, fitted.h, undefined, 'MEDIUM');
+                                doc.setDrawColor(...line);
+                                doc.setFillColor(255, 255, 255);
+                                doc.setLineWidth(0.3);
+                                doc.roundedRect(tx, imgY, innerW, imgBlockH, 1.5, 1.5, 'FD');
+                                doc.addImage(step.image, fmt || 'JPEG', tx + (innerW - fitted.w) / 2, imgY, fitted.w, fitted.h, undefined, 'MEDIUM');
                             } else {
-                                doc.setFontSize(8);
-                                doc.setTextColor(...muted);
-                                doc.text('No image for this step', margin + pad, imgY + 6);
+                                drawImgNote(step.image ? 'Image could not be embedded' : 'No image for this step');
                             }
                         } catch (imgError) {
                             console.warn('PFD image embed failed', i + 1, imgError);
-                            doc.setFontSize(8);
-                            doc.setTextColor(...muted);
-                            doc.text('Image could not be embedded', margin + pad, imgY + 6);
+                            drawImgNote('Image could not be embedded');
                         }
 
                         yPos = cardY + blockH + 4;
